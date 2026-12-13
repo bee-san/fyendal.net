@@ -58,7 +58,8 @@ Fyendal is a TypeScript/pnpm monorepo for playing Flesh and Blood. Read
 
 - Games change only through `applyIntent`; `legalIntents` is the authority and
   every returned intent must apply. The one exception is `applyManualEdit`,
-  the silent sandbox-room edit entry point, which is never a `GameIntent`.
+  the silent admin-menu and sandbox edit entry point, which is never a
+  `GameIntent`.
   All randomness uses the seeded RNG, and state must survive a JSON round
   trip.
 - The engine never references a printing id, card name, class, or hero. Add

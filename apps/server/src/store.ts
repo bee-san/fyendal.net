@@ -2,6 +2,8 @@ import { fallbackBotIntent } from "./botFallback.js";
 import { isAdvertisedBotIntent } from "@fyendal/bot/intents";
 import { randomBytes } from "node:crypto";
 import {
+  ADMIN_EDIT_KINDS,
+  ADMIN_OPPONENT_EDIT_KINDS,
   type BackgroundMatchmakingStatus,
   type BotOpponent,
   type BotRematch,
@@ -4545,26 +4547,31 @@ export class PgRoomStore {
       : { ok: false, error: r.error };
   }
 
-  /** Silently edit a seat in a sandbox room. Undo restores the pre-edit
-   * snapshot. Solo owners may edit either seat whoever is acting. The first
-   * accepted edit by a bot room's human converts the room to sandbox. */
+  /** Edit a seat directly. Admin edits work in every room, on either seat for
+   * counters, and log publicly who made them; the rest need a sandbox room,
+   * where they reach only seats the caller controls (both for a solo owner).
+   * The first such edit by a bot room's human converts the room to sandbox.
+   * Undo restores the pre-edit snapshot. */
   async sandboxEdit(
     code: string,
     credentials: SeatCredentials,
     seat: SeatIndex,
     edit: ManualEdit,
     command?: RoomCommand,
-  ): Promise<{ ok: true; version: number } | { ok: false; error: string }> {
+  ): Promise<{ ok: true; version: number; replayFinalizationId?: string } | { ok: false; error: string }> {
     const r = await this.withRetry(code.toUpperCase(), (room) => {
       const own = seatForCredentials(room, credentials, false);
       if (own === null || room.seats[own]?.controller !== undefined) return { error: "not a player in this room" };
-      const converting = !isSandboxRoom(room);
+      const converting = !ADMIN_EDIT_KINDS.has(edit.kind) && !isSandboxRoom(room);
       if (converting && room.seats[1 - own]?.controller !== "bot") return { error: SANDBOX_REQUIRED };
       if (!command && soloInPlay(room)) return { error: SOLO_COMMAND_REQUIRED };
       const target = room.seats[seat];
-      if (!target || (seat !== own && target.controller !== "self")) return { error: SANDBOX_SEAT_FORBIDDEN };
+      const controlled = seat === own || target?.controller === "self";
+      if (!target || (!controlled && !ADMIN_OPPONENT_EDIT_KINDS.has(edit.kind))) {
+        return { error: SANDBOX_SEAT_FORBIDDEN };
+      }
       if (!room.state) return { error: `${SANDBOX_EDIT_UNAVAILABLE}: game has not started` };
-      const res = applyManualEdit(room.state, seat, edit);
+      const res = applyManualEdit(room.state, seat, edit, own);
       if (!res.ok) return { error: `${SANDBOX_EDIT_UNAVAILABLE}: ${res.error}` };
       // Reveal only converts; in a sandbox room the deck is already shown.
       if (edit.kind === "reveal-deck" && !converting) return { room, result: undefined, versionNeutral: true };
@@ -4581,7 +4588,9 @@ export class PgRoomStore {
       type: `sandbox-edit:${edit.kind}`,
       duplicateResult: () => undefined,
     } : undefined);
-    return r.ok ? { ok: true, version: r.version } : { ok: false, error: r.error };
+    return r.ok
+      ? { ok: true, version: r.version, ...(r.replayFinalizationId ? { replayFinalizationId: r.replayFinalizationId } : {}) }
+      : { ok: false, error: r.error };
   }
 
   /** Apply an authenticated bot submission against the exact observed version. */

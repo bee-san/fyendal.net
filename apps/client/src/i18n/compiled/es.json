@@ -23445,6 +23445,262 @@
       "value": "Una habilidad activada se resuelve sin efecto porque su fuente ya no está"
     }
   ],
+  "engine.log.admin.action.points.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " obtiene "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "un Action Point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.action.points.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " pierde "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "un Action Point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.draw": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " roba una carta"
+    }
+  ],
+  "engine.log.admin.life.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " gana "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " de vida"
+    }
+  ],
+  "engine.log.admin.life.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " pierde "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " de vida"
+    }
+  ],
+  "engine.log.admin.resources.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " obtiene "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recurso"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.resources.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usó el menú de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " pierde "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recurso"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "engine.log.ally.life.restored": [
     {
       "type": 0,
@@ -28210,6 +28466,62 @@
       "pluralType": "cardinal"
     }
   ],
+  "game.admin.actionPoints": [
+    {
+      "type": 0,
+      "value": "Action Points"
+    }
+  ],
+  "game.admin.draw": [
+    {
+      "type": 0,
+      "value": "Robar una carta (quedan "
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")"
+    }
+  ],
+  "game.admin.lethal": [
+    {
+      "type": 0,
+      "value": "Con 0 de vida, "
+    },
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " pierde la partida."
+    }
+  ],
+  "game.admin.open": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.title": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.you": [
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " (tú)"
+    }
+  ],
   "game.attack.this": [
     {
       "type": 0,
@@ -31666,7 +31978,7 @@
   "game.sandbox.convert.description": [
     {
       "type": 0,
-      "value": "Las herramientas de Sandbox te permiten editar tu propia vida, recursos, mazo y cartas. Esta partida dejará de contar para el historial, las estadísticas y los logros, y esto no se puede deshacer."
+      "value": "Las herramientas de Sandbox te permiten mover tus propias cartas y ordenar tu mazo. Esta partida dejará de contar para el historial, las estadísticas y los logros, y esto no se puede deshacer."
     }
   ],
   "game.sandbox.convert.title": [
@@ -31815,12 +32127,6 @@
       "value": "Los movimientos son silenciosos: no se activa nada. Cada movimiento aparece en el registro de la partida y se puede deshacer."
     }
   ],
-  "game.sandbox.open": [
-    {
-      "type": 0,
-      "value": "Herramientas de sandbox"
-    }
-  ],
   "game.sandbox.range": [
     {
       "type": 1,
@@ -31850,13 +32156,13 @@
   "game.sandbox.refusal.seat": [
     {
       "type": 0,
-      "value": "Solo puedes editar tu propio hero."
+      "value": "Solo puedes hacer eso con tu propio hero."
     }
   ],
   "game.sandbox.refusal.unavailable": [
     {
       "type": 0,
-      "value": "Ese cambio no está permitido ahora. Los recursos flotantes no pueden cambiar durante un pago."
+      "value": "Ese cambio no está permitido ahora. Inténtalo de nuevo cuando la stack esté vacía y no haya ninguna elección ni pago en curso."
     }
   ],
   "game.sandbox.reset": [
@@ -31875,12 +32181,6 @@
     {
       "type": 0,
       "value": "Hero a editar"
-    }
-  ],
-  "game.sandbox.title": [
-    {
-      "type": 0,
-      "value": "Sandbox"
     }
   ],
   "game.sandbox.zoneButton": [

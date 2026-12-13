@@ -3,7 +3,7 @@ import type { ErrorCode, ServerMessage } from "@fyendal/shared";
 /** A deck switch lost the race with an opponent taking the open seat. */
 export const DECKS_LOCKED = "decks lock once an opponent joins";
 
-export const SANDBOX_REQUIRED = "manual edits are only available in sandbox games";
+export const SANDBOX_REQUIRED = "card and deck edits are only available in sandbox games";
 export const SANDBOX_SEAT_FORBIDDEN = "you cannot edit that seat";
 /** Prefix for edits the engine or game phase refuses; the reason follows. */
 export const SANDBOX_EDIT_UNAVAILABLE = "sandbox edit unavailable";

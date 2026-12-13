@@ -50,16 +50,23 @@ function silentParts(state: GameStateInternal) {
 }
 
 describe("applyManualEdit", () => {
-  it("sets life and logs the old and new value publicly", () => {
+  it("sets life and logs publicly who changed it and by how much", () => {
     const s = makeGame();
-    const next = ok(s, 1, { kind: "set-life", life: 7 });
+    const result = applyManualEdit(s, 1, { kind: "set-life", life: 7 }, 0);
+    if (!result.ok) throw new Error(result.error);
+    const next = result.state;
     expect(player(next, 1).life).toBe(7);
     expect(player(s, 1).life).toBe(20);
     const entry = next.log.at(-1)!;
     expect(entry.seatText).toBeUndefined();
     expect(entry.publicPayload?.message).toEqual({
-      id: "engine.log.manual.life",
-      values: { player: { kind: "player", seat: 1 }, from: 20, to: 7 },
+      id: "engine.log.admin.life.lost",
+      values: { actor: { kind: "player", seat: 0 }, player: { kind: "player", seat: 1 }, amount: 13 },
+    });
+    expect(entry.publicText).toMatch(/^Hero A used the admin menu: Hero B loses 13 life/);
+    expect(ok(next, 1, { kind: "set-life", life: 9 }).log.at(-1)?.publicPayload?.message).toEqual({
+      id: "engine.log.admin.life.gained",
+      values: { actor: { kind: "player", seat: 1 }, player: { kind: "player", seat: 1 }, amount: 2 },
     });
   });
 
@@ -68,23 +75,27 @@ describe("applyManualEdit", () => {
     const next = ok(s, 0, { kind: "set-resources", resources: 5 });
     expect(player(next, 0).resources).toBe(5);
     expect(next.log.at(-1)?.publicPayload?.message).toEqual({
-      id: "engine.log.manual.resources",
-      values: { player: { kind: "player", seat: 0 }, from: 0, to: 5 },
+      id: "engine.log.admin.resources.gained",
+      values: { actor: { kind: "player", seat: 0 }, player: { kind: "player", seat: 0 }, amount: 5 },
     });
+    expect(ok(next, 0, { kind: "set-resources", resources: 4 }).log.at(-1)?.publicPayload?.message.id)
+      .toBe("engine.log.admin.resources.lost");
   });
 
-  it("rejects out-of-range and non-integer values", () => {
+  it("rejects out-of-range, non-integer, and unchanged values", () => {
     const s = makeGame();
-    for (const life of [0, -1, 1000, 1.5, Number.NaN]) {
+    for (const life of [-1, 1000, 1.5, Number.NaN, 20]) {
       expect(applyManualEdit(s, 0, { kind: "set-life", life }).ok).toBe(false);
     }
-    for (const resources of [-1, 100, 0.5]) {
+    for (const resources of [-1, 100, 0.5, 0]) {
       expect(applyManualEdit(s, 0, { kind: "set-resources", resources }).ok).toBe(false);
     }
-    expect(manualEditAllowed(s, 0, { kind: "set-life", life: 1 })).toBe(true);
+    expect(manualEditRefusal(s, 0, { kind: "set-life", life: 20 })).toBe("life is already 20");
+    expect(manualEditAllowed(s, 0, { kind: "set-life", life: 0 })).toBe(true);
     expect(manualEditAllowed(s, 0, { kind: "set-life", life: 999 })).toBe(true);
     expect(manualEditAllowed(s, 0, { kind: "set-resources", resources: 99 })).toBe(true);
     expect(applyManualEdit(s, 2, { kind: "set-life", life: 5 }).ok).toBe(false);
+    expect(applyManualEdit(s, 0, { kind: "set-life", life: 5 }, 2).ok).toBe(false);
   });
 
   it("refuses at game over", () => {
@@ -110,10 +121,22 @@ describe("applyManualEdit", () => {
     }
   });
 
-  it("cannot end the game", () => {
-    const next = ok(makeGame(), 1, { kind: "set-life", life: 1 });
-    expect(next.phase).not.toBe("game-over");
-    expect(next.winner ?? null).toBeNull();
+  it("ends the game at 0 life as lethal damage does, even mid-decision", () => {
+    for (const s of [makeGame(), defendPending(), reactionWindow()]) {
+      const result = applyManualEdit(s, 1, { kind: "set-life", life: 0 }, 0);
+      if (!result.ok) throw new Error(result.error);
+      const next = result.state;
+      expect(next.phase).toBe("game-over");
+      expect(next.winner).toBe(0);
+      expect(next.pendingDecision).toBeNull();
+      expect(next.log.slice(-2).map((entry) => entry.publicPayload?.message.id))
+        .toEqual(["engine.log.admin.life.lost", "engine.log.game.winner"]);
+      for (const seat of [0, 1]) expect(legalIntents(next, seat)).toEqual([]);
+      expect(manualEditRefusal(next, 1, { kind: "set-life", life: 5 })).toBe("game is over");
+    }
+    const self = ok(makeGame(), 0, { kind: "set-life", life: 0 });
+    expect(self.winner).toBe(1);
+    expect(ok(makeGame(), 1, { kind: "set-life", life: 1 }).phase).not.toBe("game-over");
   });
 
   it("is silent: no flags, stats, triggers, stack, or decision changes", () => {
@@ -132,7 +155,7 @@ describe("applyManualEdit", () => {
       for (const edit of [
         { kind: "set-life", life: 1 },
         { kind: "set-life", life: 999 },
-        { kind: "set-resources", resources: 0 },
+        { kind: "set-resources", resources: 7 },
         { kind: "set-resources", resources: 99 },
       ] satisfies ManualEdit[]) {
         for (const seat of [0, 1]) {
@@ -149,11 +172,104 @@ describe("applyManualEdit", () => {
   });
 
   it("survives a JSON round trip", () => {
-    const next = ok(reactionWindow(), 1, { kind: "set-resources", resources: 6 });
+    const next = ok(ok(ok(reactionWindow(), 1, { kind: "set-resources", resources: 6 }), 0, { kind: "set-action-points", actionPoints: 3 }), 0, { kind: "draw-card" });
     const { cardsRef, scriptsRef, ...serializable } = next;
     const restored = { ...JSON.parse(JSON.stringify(serializable)), cardsRef, scriptsRef } as GameStateInternal;
     expect(restored).toEqual(next);
     expect(legalIntents(restored, 0)).toEqual(legalIntents(next, 0));
+  });
+});
+
+describe("action point edits", () => {
+  it("change only the turn player's action points, in their action phase", () => {
+    for (const s of [makeGame(), defendPending(), reactionWindow()]) {
+      const before = player(s, 0).actionPoints;
+      const result = applyManualEdit(s, 0, { kind: "set-action-points", actionPoints: before + 2 }, 1);
+      if (!result.ok) throw new Error(result.error);
+      expect(player(result.state, 0).actionPoints).toBe(before + 2);
+      expect(result.state.log.at(-1)?.publicPayload?.message).toEqual({
+        id: "engine.log.admin.action.points.gained",
+        values: { actor: { kind: "player", seat: 1 }, player: { kind: "player", seat: 0 }, amount: 2 },
+      });
+      expect(manualEditRefusal(s, 1, { kind: "set-action-points", actionPoints: 1 }))
+        .toBe("action points can only change during that player's turn");
+    }
+    const s = makeGame();
+    expect(manualEditRefusal(s, 0, { kind: "set-action-points", actionPoints: 1 })).toBe("action points is already 1");
+    expect(manualEditAllowed(s, 0, { kind: "set-action-points", actionPoints: 100 })).toBe(false);
+    const ending = cloneState(s);
+    ending.phase = "end";
+    expect(manualEditAllowed(ending, 0, { kind: "set-action-points", actionPoints: 2 })).toBe(false);
+  });
+
+  it("gate action plays as the engine's own action points do", () => {
+    const s = makeGame();
+    const atk = giveCard(s, 0, "ATK4");
+    const none = ok(s, 0, { kind: "set-action-points", actionPoints: 0 });
+    expect(none.log.at(-1)?.publicPayload?.message.id).toBe("engine.log.admin.action.points.lost");
+    expect(legalIntents(none, 0)).not.toContainEqual(expect.objectContaining({ kind: "play-card", instanceId: atk }));
+    const restored = ok(none, 0, { kind: "set-action-points", actionPoints: 1 });
+    expect(legalIntents(restored, 0)).toContainEqual(expect.objectContaining({ kind: "play-card", instanceId: atk }));
+    for (const next of [none, restored, ok(s, 0, { kind: "set-action-points", actionPoints: 5 })]) {
+      expect(silentParts(next)).toBe(silentParts(s));
+      for (const actor of [0, 1]) {
+        for (const intent of legalIntents(next, actor)) {
+          expect(applyIntent(next, actor, intent).ok, JSON.stringify(intent)).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe("draw-card edits", () => {
+  it("moves the top card to hand silently, naming it to nobody", () => {
+    for (const base of [makeGame(), defendPending(), reactionWindow()]) {
+      for (const seat of [0, 1]) {
+        const top = player(base, seat).deck[0]!;
+        const result = applyManualEdit(base, seat, { kind: "draw-card" });
+        if (!result.ok) throw new Error(result.error);
+        const next = result.state;
+        expect(player(next, seat).hand.at(-1)!.instanceId).toBe(top.instanceId);
+        expect(player(next, seat).deck).toHaveLength(player(base, seat).deck.length - 1);
+        expect(silentParts(next)).toBe(silentParts(base));
+        expect(result.events).toEqual([expect.objectContaining({
+          kind: "move",
+          card: expect.objectContaining({ instanceId: top.instanceId }),
+          from: { kind: "deck", seat, position: "top" },
+          to: { kind: "hand", seat },
+          fromPrivate: true,
+          toPrivate: true,
+        })]);
+        const entry = next.log.at(-1)!;
+        expect(entry.seatPayloads).toBeUndefined();
+        expect(entry.publicPayload?.message).toEqual({
+          id: "engine.log.admin.draw",
+          values: { actor: { kind: "player", seat }, player: { kind: "player", seat } },
+        });
+        for (const view of [projectStateFor(next, 1 - seat), projectStateFor(next, null)]) {
+          expect(JSON.stringify(view.logEntries?.at(-1))).not.toContain("cardId");
+          expect(view.log.at(-1)).toMatch(/^Hero [AB] used the admin menu: Hero [AB] draws a card/);
+          expect(view.log.at(-1)).not.toMatch(/Attack Four|Blocker/);
+          expect(view.players[seat]!.handCount).toBe(player(next, seat).hand.length);
+          expect(view.players[seat]!.deck).toBeUndefined();
+        }
+        for (const actor of [0, 1]) {
+          for (const intent of legalIntents(next, actor)) {
+            expect(applyIntent(next, actor, intent).ok, JSON.stringify(intent)).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("refuses an empty deck, mid-stack, and during deck-referencing decisions", () => {
+    const empty = cloneState(makeGame());
+    player(empty, 0).deck = [];
+    expect(manualEditRefusal(empty, 0, { kind: "draw-card" })).toBe("the deck is empty");
+    expect(manualEditRefusal(stackPending(), 0, { kind: "draw-card" })).toBe("cards cannot move while the stack is in use");
+    const looking = cloneState(reactionWindow());
+    Object.assign(looking.pendingDecision!, { lookedCardIds: [player(looking, 0).deck[0]!.instanceId] });
+    expect(manualEditRefusal(looking, 0, { kind: "draw-card" })).toBe("the deck cannot change during this decision");
   });
 });
 

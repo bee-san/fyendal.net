@@ -29,15 +29,19 @@ currently afford, so it must never be treated as an authorization list or fed
 to bots. The client may fill in an exact pitch sequence and submit the normal
 intent; `applyIntent` remains authoritative.
 
-`applyManualEdit(state, seat, edit)` (`src/manualEdit.ts`) is the one
-exception: a narrow, silent entry point for sandbox rooms that sets a seat's
-life or floating resources, or reorders or shuffles its deck (seeded RNG),
-without triggers, flags, stats, scripts, or state-based checks. Deck edits are
-refused unless the pending decision is absent or a plain priority, reaction,
-or defend window, so no continuation can hold a deck reference. It is never a
-`GameIntent`, `legalIntents` never returns it, and the server alone decides
-who may call it. `projectStateFor`/`projectStateRevealedFor` take
-`revealOwnDeck` so sandbox viewers see their own deck in order.
+`applyManualEdit(state, seat, edit, actor)` (`src/manualEdit.ts`) is the one
+exception: a narrow, silent entry point for the admin menu and sandbox rooms
+that sets a seat's life, floating resources, or action points (only in that
+seat's action phase), draws its top card, moves its cards, or reorders or
+shuffles its deck (seeded RNG), without triggers, flags, stats, scripts, or
+state-based checks. Life set to 0 runs `checkWin`, so the game ends as lethal
+damage ends it. Admin edits log publicly who made them (`actor`). Deck edits
+and draws are refused unless the pending decision is absent or a plain
+priority, reaction, or defend window, so no continuation can hold a deck
+reference. It is never a `GameIntent`, `legalIntents` never returns it, and
+the server alone decides who may call it. `projectStateFor`/
+`projectStateRevealedFor` take `revealOwnDeck` so sandbox viewers see their
+own deck in order.
 
 Callers supply the two decklists, a seed, the card registry, the script
 registry, and optionally the starting seat. The engine performs no I/O and
@@ -48,7 +52,7 @@ does not consult ambient configuration.
 - Keep engine code card-agnostic. Add generic hooks and commands, not special
   cases for a printing, card name, class, or hero.
 - Route every player action through `legalIntents` and `applyIntent`; only
-  sandbox edits use `applyManualEdit`.
+  admin and sandbox edits use `applyManualEdit`.
 - Route every random result through the seeded RNG. A state plus an intent
   sequence must reproduce the same game.
 - Keep state JSON-round-trip serializable. Do not store functions, classes,

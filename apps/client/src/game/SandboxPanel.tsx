@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { useIntl } from "react-intl";
 import {
+  MANUAL_ACTION_POINTS_MAX,
+  MANUAL_ACTION_POINTS_MIN,
   MANUAL_LIFE_MAX,
   MANUAL_LIFE_MIN,
   MANUAL_RESOURCES_MAX,
@@ -14,9 +16,15 @@ import type { SandboxEditRefusal } from "../store/types.js";
 export interface SandboxSeat {
   seat: 0 | 1;
   heroName: string;
+  /** The viewer's own seat when the other belongs to someone else. */
+  yours?: boolean;
   life: number;
   resources: number;
-  /** Movable cards per zone; deck is null while its order is unrevealed. */
+  /** Null outside this seat's turn, when its action points cannot change. */
+  actionPoints: number | null;
+  /** Cards left to draw; absent when the viewer cannot draw for this seat. */
+  deckCount?: number;
+  /** Movable cards per zone, with sandbox card tools only; deck is null while its order is unrevealed. */
   zones?: { hand: number; deck: number | null; graveyard: number; banish: number };
 }
 
@@ -26,6 +34,7 @@ const SANDBOX_ZONES: readonly SandboxZone[] = ["hand", "deck", "graveyard", "ban
 interface CounterDraft {
   life: number;
   resources: number;
+  actionPoints: number | null;
 }
 
 export const SANDBOX_REFUSAL_MESSAGE: Record<SandboxEditRefusal, string> = {
@@ -34,20 +43,30 @@ export const SANDBOX_REFUSAL_MESSAGE: Record<SandboxEditRefusal, string> = {
   SANDBOX_EDIT_UNAVAILABLE: "game.sandbox.refusal.unavailable",
 };
 
-/** Bot games offer the tools too; the first edit converts them after a confirm. */
-export function canOpenSandbox({ sandbox, botGame, spectating, replaying, yourSeat, gameOver }: {
-  sandbox: boolean;
-  botGame: boolean;
+/** The admin menu: every seated player in a live game, whatever the room. */
+export function canOpenAdmin({ spectating, replaying, yourSeat, gameOver }: {
   spectating: boolean;
   replaying: boolean;
   yourSeat: number | null;
   gameOver: boolean;
 }): boolean {
-  return (sandbox || botGame) && !spectating && !replaying && yourSeat !== null && !gameOver;
+  return !spectating && !replaying && yourSeat !== null && !gameOver;
+}
+
+/** Card and deck tools. Bot games offer them too; the first edit converts them after a confirm. */
+export function canOpenSandbox({ sandbox, botGame, ...live }: Parameters<typeof canOpenAdmin>[0] & {
+  sandbox: boolean;
+  botGame: boolean;
+}): boolean {
+  return (sandbox || botGame) && canOpenAdmin(live);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(maximum, value));
+}
+
+function draftOf(seat: SandboxSeat): CounterDraft {
+  return { life: seat.life, resources: seat.resources, actionPoints: seat.actionPoints };
 }
 
 /** Edits that differ from the seat's current values, in the order they are sent. */
@@ -55,6 +74,9 @@ export function sandboxCounterEdits(seat: SandboxSeat, draft: CounterDraft): Man
   const edits: ManualEdit[] = [];
   if (draft.life !== seat.life) edits.push({ kind: "set-life", life: draft.life });
   if (draft.resources !== seat.resources) edits.push({ kind: "set-resources", resources: draft.resources });
+  if (seat.actionPoints !== null && draft.actionPoints !== null && draft.actionPoints !== seat.actionPoints) {
+    edits.push({ kind: "set-action-points", actionPoints: draft.actionPoints });
+  }
   return edits;
 }
 
@@ -150,6 +172,26 @@ function ZoneSection({
   );
 }
 
+function DrawSection({
+  seat,
+  pending,
+  onDraw,
+}: {
+  seat: SandboxSeat;
+  pending: boolean;
+  onDraw: () => void;
+}) {
+  const intl = useIntl();
+  if (seat.deckCount === undefined) return null;
+  return (
+    <div className="sandbox-section sandbox-draw">
+      <button type="button" disabled={seat.deckCount === 0 || pending} onClick={onDraw}>
+        {intl.formatMessage({ id: "game.admin.draw" }, { count: seat.deckCount })}
+      </button>
+    </div>
+  );
+}
+
 function CounterSection({
   seat,
   pending,
@@ -160,11 +202,13 @@ function CounterSection({
   onApply: (edits: ManualEdit[], target: CounterDraft) => void;
 }) {
   const intl = useIntl();
-  const [draft, setDraft] = useState<CounterDraft>({ life: seat.life, resources: seat.resources });
+  const [draft, setDraft] = useState<CounterDraft>(() => draftOf(seat));
   // A server-side change (edit, undo, or play) replaces that field's draft.
   useEffect(() => setDraft((current) => ({ ...current, life: seat.life })), [seat.life]);
   useEffect(() => setDraft((current) => ({ ...current, resources: seat.resources })), [seat.resources]);
+  useEffect(() => setDraft((current) => ({ ...current, actionPoints: seat.actionPoints })), [seat.actionPoints]);
   const edits = sandboxCounterEdits(seat, draft);
+  const actionPoints = draft.actionPoints;
   return (
     <form
       className="sandbox-section"
@@ -188,13 +232,27 @@ function CounterSection({
           maximum={MANUAL_RESOURCES_MAX}
           onChange={(resources) => setDraft((current) => ({ ...current, resources }))}
         />
+        {seat.actionPoints !== null && actionPoints !== null ? (
+          <SandboxStepper
+            label={intl.formatMessage({ id: "game.admin.actionPoints" })}
+            value={actionPoints}
+            minimum={MANUAL_ACTION_POINTS_MIN}
+            maximum={MANUAL_ACTION_POINTS_MAX}
+            onChange={(value) => setDraft((current) => ({ ...current, actionPoints: value }))}
+          />
+        ) : null}
       </div>
+      {draft.life === 0 && seat.life > 0 ? (
+        <p className="sandbox-lethal" role="note">
+          {intl.formatMessage({ id: "game.admin.lethal" }, { hero: seat.heroName })}
+        </p>
+      ) : null}
       <div className="sandbox-actions">
         <button
           type="button"
           className="sandbox-reset"
           disabled={edits.length === 0 || pending}
-          onClick={() => setDraft({ life: seat.life, resources: seat.resources })}
+          onClick={() => setDraft(draftOf(seat))}
         >
           {intl.formatMessage({ id: "game.sandbox.reset" })}
         </button>
@@ -206,6 +264,7 @@ function CounterSection({
   );
 }
 
+/** The admin menu, with the sandbox card tools for seats that have them. */
 export function SandboxPanel({
   seats,
   initialSeat,
@@ -214,10 +273,9 @@ export function SandboxPanel({
   onEdit,
   onClearRefusal,
   onOpenZone,
-  confirmFirst,
   onClose,
 }: {
-  /** Seats the viewer may edit: both in solo, only their own in a private or bot room. */
+  /** Both seats; card tools and drawing only on seats the viewer controls. */
   seats: readonly SandboxSeat[];
   initialSeat?: 0 | 1;
   pending: boolean;
@@ -227,8 +285,6 @@ export function SandboxPanel({
   onClearRefusal: () => void;
   /** Opens a zone's card list with move actions, replacing this panel. */
   onOpenZone?: (seat: 0 | 1, zone: SandboxZone) => void;
-  /** Runs `apply` once the viewer confirms converting the room; absent when already sandbox. */
-  confirmFirst?: (apply: () => void) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -266,7 +322,7 @@ export function SandboxPanel({
   const tabs = seats.length > 1;
   return (
     <ModalSurface
-      title={intl.formatMessage({ id: "game.sandbox.title" })}
+      title={intl.formatMessage({ id: "game.admin.title" })}
       description={intl.formatMessage({ id: "game.sandbox.description" })}
       className="sandbox-sheet"
       onClose={onClose}
@@ -292,7 +348,7 @@ export function SandboxPanel({
                 setSelected(seat.seat);
               }}
             >
-              {seat.heroName}
+              {seat.yours ? intl.formatMessage({ id: "game.admin.you" }, { hero: seat.heroName }) : seat.heroName}
             </button>
           ))}
         </div>
@@ -310,12 +366,16 @@ export function SandboxPanel({
           pending={pending || queue !== null}
           onApply={(edits, target) => {
             onClearRefusal();
-            const apply = () => {
-              setQueue({ seat: active.seat, edits });
-              setApplied({ seat: active.seat, target });
-            };
-            if (confirmFirst) confirmFirst(apply);
-            else apply();
+            setQueue({ seat: active.seat, edits });
+            setApplied({ seat: active.seat, target });
+          }}
+        />
+        <DrawSection
+          seat={active}
+          pending={pending || queue !== null}
+          onDraw={() => {
+            onClearRefusal();
+            onEdit(active.seat, { kind: "draw-card" });
           }}
         />
         {onOpenZone ? (

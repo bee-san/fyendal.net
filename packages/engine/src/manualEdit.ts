@@ -1,4 +1,6 @@
 import {
+  MANUAL_ACTION_POINTS_MAX,
+  MANUAL_ACTION_POINTS_MIN,
   MANUAL_LIFE_MAX,
   MANUAL_LIFE_MIN,
   MANUAL_RESOURCES_MAX,
@@ -7,10 +9,15 @@ import {
   type ManualEdit,
   type ManualMoveDestination,
 } from "@fyendal/shared";
-import { clearPrivateZonePlacement, clearTemporaryObjectEffects } from "./cardLifecycle.js";
+import {
+  clearMovedCardPlayPermissions,
+  clearPrivateZonePlacement,
+  clearTemporaryObjectEffects,
+} from "./cardLifecycle.js";
 import { dataOf } from "./cardProperties.js";
 import { gameLogMessage, logCardValue, logPlayerValue, logPrivate, logPublic, nameOf } from "./gameLog.js";
 import { shuffleInPlace } from "./rng.js";
+import { inActionPhase } from "./ruleQueries.js";
 import { cloneState, type GameStateInternal } from "./runtimeState.js";
 import type { CardInstance, PlayerState } from "./state.js";
 import {
@@ -19,6 +26,7 @@ import {
   transitionZoneIsPrivate,
   type EngineTransitionMove,
 } from "./transitions.js";
+import { checkWin } from "./win.js";
 
 export type ManualEditResult =
   | { ok: true; state: GameStateInternal; events: EngineTransitionMove[] }
@@ -76,6 +84,15 @@ function destinationZone(to: ManualMoveDestination): ManualMoveSource {
   return to === "deck-top" || to === "deck-bottom" ? "deck" : to;
 }
 
+/** Layers may target or remember cards in hand, deck, graveyard, or banished zones. */
+function cardMoveRefusal(state: GameStateInternal): string | null {
+  if (state.stack.length > 0 || state.resolving.length > 0
+    || (state.pendingTriggeredLayers?.length ?? 0) > 0 || state.stackResume) {
+    return "cards cannot move while the stack is in use";
+  }
+  return deckEditRefusal(state);
+}
+
 function moveCardRefusal(
   state: GameStateInternal,
   seat: number,
@@ -90,12 +107,52 @@ function moveCardRefusal(
   if (found.zone === "banish" && card.faceDown) return "face-down banished cards cannot be moved";
   if (hasType(dataOf(state, card.cardId), "token")) return "tokens cannot be moved";
   if (found.zone === destinationZone(to) && found.zone !== "deck") return "the card is already there";
-  // Layers may target or remember cards in these zones.
-  if (state.stack.length > 0 || state.resolving.length > 0
-    || (state.pendingTriggeredLayers?.length ?? 0) > 0 || state.stackResume) {
-    return "cards cannot move while the stack is in use";
-  }
-  return deckEditRefusal(state);
+  return cardMoveRefusal(state);
+}
+
+function counterRefusal(value: number, current: number, min: number, max: number, name: string): string | null {
+  if (!inRange(value, min, max)) return `${name} is out of range`;
+  return value === current ? `${name} is already ${value}` : null;
+}
+
+type AdminCounter = "life" | "resources" | "actionPoints";
+
+const ADMIN_COUNTER_LOGS: Record<AdminCounter, { gained: string; lost: string; text: (amount: number) => string }> = {
+  life: {
+    gained: "engine.log.admin.life.gained",
+    lost: "engine.log.admin.life.lost",
+    text: (amount) => `${amount} life`,
+  },
+  resources: {
+    gained: "engine.log.admin.resources.gained",
+    lost: "engine.log.admin.resources.lost",
+    text: (amount) => `${amount} resource${amount === 1 ? "" : "s"}`,
+  },
+  actionPoints: {
+    gained: "engine.log.admin.action.points.gained",
+    lost: "engine.log.admin.action.points.lost",
+    text: (amount) => amount === 1 ? "an action point" : `${amount} action points`,
+  },
+};
+
+/** Public, naming who used the admin menu, so no edit between players is silent. */
+function logCounterChange(
+  state: GameStateInternal,
+  actor: number,
+  seat: number,
+  counter: AdminCounter,
+  from: number,
+  to: number,
+): void {
+  const logs = ADMIN_COUNTER_LOGS[counter];
+  const gained = to > from;
+  const amount = Math.abs(to - from);
+  logPublic(state, gameLogMessage(
+    `${nameOf(state, state.players[actor]!.heroCardId)} used the admin menu: `
+      + `${nameOf(state, state.players[seat]!.heroCardId)} ${gained ? "gains" : "loses"} ${logs.text(amount)}`,
+    gained ? logs.gained : logs.lost,
+    { actor: logPlayerValue(actor), player: logPlayerValue(seat), amount },
+  ));
 }
 
 /** A moved card is a new object (CR 3.0.9); its pitch history, flipped face, and script bookkeeping persist. */
@@ -154,13 +211,22 @@ export function manualEditRefusal(
   edit: ManualEdit,
 ): string | null {
   if (state.phase === "game-over") return "game is over";
-  if (!state.players[seat]) return "no such seat";
+  const player = state.players[seat];
+  if (!player) return "no such seat";
   switch (edit.kind) {
     case "set-life":
-      return inRange(edit.life, MANUAL_LIFE_MIN, MANUAL_LIFE_MAX) ? null : "life is out of range";
+      return counterRefusal(edit.life, player.life, MANUAL_LIFE_MIN, MANUAL_LIFE_MAX, "life");
     case "set-resources":
-      if (!inRange(edit.resources, MANUAL_RESOURCES_MIN, MANUAL_RESOURCES_MAX)) return "resources are out of range";
-      return paymentPending(state) ? "resources cannot change while a payment is pending" : null;
+      return counterRefusal(edit.resources, player.resources, MANUAL_RESOURCES_MIN, MANUAL_RESOURCES_MAX, "resources")
+        ?? (paymentPending(state) ? "resources cannot change while a payment is pending" : null);
+    case "set-action-points":
+      // Action points only matter, and only reset, in their owner's action phase.
+      if (!inActionPhase(state, seat)) return "action points can only change during that player's turn";
+      return counterRefusal(
+        edit.actionPoints, player.actionPoints, MANUAL_ACTION_POINTS_MIN, MANUAL_ACTION_POINTS_MAX, "action points",
+      );
+    case "draw-card":
+      return player.deck.length === 0 ? "the deck is empty" : cardMoveRefusal(state);
     case "reorder-deck":
       return deckEditRefusal(state) ?? permutationRefusal(state.players[seat]!.deck, edit.instanceIds);
     case "shuffle-deck":
@@ -178,14 +244,18 @@ export function manualEditAllowed(state: GameStateInternal, seat: number, edit: 
   return manualEditRefusal(state, seat, edit) === null;
 }
 
-/** Silent sandbox edit: no triggers, flags, stats, scripts, or state-based checks. */
+/** Edits `seat` on behalf of `actor`, silently: no triggers, flags, stats,
+ * scripts, or state-based checks. Only reaching 0 life is checked, so the game
+ * ends exactly as lethal damage ends it. */
 export function applyManualEdit(
   state: GameStateInternal,
   seat: number,
   edit: ManualEdit,
+  actor: number = seat,
 ): ManualEditResult {
   const refusal = manualEditRefusal(state, seat, edit);
   if (refusal) return { ok: false, error: refusal };
+  if (!state.players[actor]) return { ok: false, error: "no such seat" };
   const next = cloneState(state);
   // No log line: the owner seeing their own deck reveals nothing to the opponent.
   if (edit.kind === "reveal-deck") return { ok: true, state: next, events: [] };
@@ -194,22 +264,37 @@ export function applyManualEdit(
   const hero = nameOf(next, player.heroCardId);
   switch (edit.kind) {
     case "set-life": {
-      const from = player.life;
+      logCounterChange(next, actor, seat, "life", player.life, edit.life);
       player.life = edit.life;
-      logPublic(next, gameLogMessage(
-        `${hero}'s life is set from ${from} to ${edit.life}`,
-        "engine.log.manual.life",
-        { player: logPlayerValue(seat), from, to: edit.life },
-      ));
+      checkWin(next);
       break;
     }
     case "set-resources": {
-      const from = player.resources;
+      logCounterChange(next, actor, seat, "resources", player.resources, edit.resources);
       player.resources = edit.resources;
+      break;
+    }
+    case "set-action-points": {
+      logCounterChange(next, actor, seat, "actionPoints", player.actionPoints, edit.actionPoints);
+      player.actionPoints = edit.actionPoints;
+      break;
+    }
+    case "draw-card": {
+      // As a normal draw, but with no draw triggers or replacement effects.
+      const card = player.deck.shift()!;
+      clearPrivateZonePlacement(card);
+      clearMovedCardPlayPermissions(card);
+      player.hand.push(card);
+      transition.recorder.move(
+        card,
+        transitionZone("deck", seat, "top"),
+        transitionZone("hand", seat),
+        { from: true, to: true },
+      );
       logPublic(next, gameLogMessage(
-        `${hero}'s floating resources are set from ${from} to ${edit.resources}`,
-        "engine.log.manual.resources",
-        { player: logPlayerValue(seat), from, to: edit.resources },
+        `${nameOf(next, next.players[actor]!.heroCardId)} used the admin menu: ${hero} draws a card`,
+        "engine.log.admin.draw",
+        { actor: logPlayerValue(actor), player: logPlayerValue(seat) },
       ));
       break;
     }

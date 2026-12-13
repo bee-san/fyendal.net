@@ -810,7 +810,7 @@ export function applyIntent(
 
 export { projectTransitionEvents };
 export type { EngineTransitionMove };
-/** The one state change outside `applyIntent`: sandbox rooms only, never in `legalIntents`. */
+/** The one state change outside `applyIntent`: the admin menu and sandbox tools, never in `legalIntents`. */
 export { applyManualEdit, manualEditAllowed, manualEditRefusal } from "./manualEdit.js";
 export type { ProjectionOptions } from "./project.js";
 

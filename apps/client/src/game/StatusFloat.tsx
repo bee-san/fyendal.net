@@ -5,8 +5,6 @@ import { cardImageUrl } from "./Card.js";
 import { MARKED_TOKEN_ID } from "./cardBadges.js";
 import { ControlIcon, undoWithoutFocus } from "./gameControls.js";
 import { LifeHeroPortrait } from "./LifeHeroPortrait.js";
-import { TooltipButton } from "../components/TooltipButton.js";
-import { UiIcon } from "../components/UiIcon.js";
 
 export type PrimaryAction = "end-turn" | "close-chain" | "confirm-blocks" | "confirm-no-blocks" | "pass";
 
@@ -311,7 +309,7 @@ export function StatusFloat({
   onUndo = null,
   undoDisabled = false,
   rail = null,
-  onOpenSandbox = null,
+  onOpenAdmin = null,
 }: {
   dockRect: DOMRect | null;
   hostRef?: Ref<HTMLDivElement>;
@@ -350,8 +348,8 @@ export function StatusFloat({
     /** Fills the gap between the plates. */
     middle?: ReactNode;
   } | null;
-  /** Seated player in a live sandbox game. */
-  onOpenSandbox?: (() => void) | null;
+  /** Seated player in a live game. */
+  onOpenAdmin?: (() => void) | null;
 }) {
   const intl = useIntl();
   const oppSeat = mySeat === 0 ? 1 : 0;
@@ -398,20 +396,15 @@ export function StatusFloat({
       </span>
     </div>
   );
-  const sandboxButton = onOpenSandbox ? (
-    <TooltipButton
-      className="hud-sandbox"
-      tooltip={intl.formatMessage({ id: "game.sandbox.open" })}
-      aria-haspopup="dialog"
-      onClick={onOpenSandbox}
-    >
-      <UiIcon name="edit" />
-    </TooltipButton>
+  const adminButton = onOpenAdmin ? (
+    <button type="button" className="hud-admin" aria-haspopup="dialog" onClick={onOpenAdmin}>
+      {intl.formatMessage({ id: "game.admin.open" })}
+    </button>
   ) : null;
-  const apRow = sandboxButton ? (
+  const apRow = adminButton ? (
     <div className="hud-ap-row">
       {actionPointsPip}
-      {sandboxButton}
+      {adminButton}
     </div>
   ) : actionPointsPip;
   const resourcesPip = (

@@ -1,12 +1,12 @@
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { SandboxPanel, canOpenSandbox, sandboxCounterEdits, type SandboxSeat } from "./SandboxPanel.js";
+import { SandboxPanel, canOpenAdmin, canOpenSandbox, sandboxCounterEdits, type SandboxSeat } from "./SandboxPanel.js";
 import { TestI18nProvider } from "../i18n/TestI18nProvider.js";
 
 const SEATS: SandboxSeat[] = [
-  { seat: 0, heroName: "Dorinthea", life: 20, resources: 0 },
-  { seat: 1, heroName: "Rhinar", life: 18, resources: 2 },
+  { seat: 0, heroName: "Dorinthea", life: 20, resources: 0, actionPoints: 1 },
+  { seat: 1, heroName: "Rhinar", life: 18, resources: 2, actionPoints: null },
 ];
 
 function render(overrides: Partial<ComponentProps<typeof SandboxPanel>> = {}): string {
@@ -38,7 +38,7 @@ describe("SandboxPanel", () => {
     expect(render({ onOpenZone: vi.fn() })).not.toContain("data-sandbox-zone");
   });
 
-  it("shows a tab per seat in solo games, labelled by hero", () => {
+  it("shows a tab per seat, labelled by hero", () => {
     const html = render({ initialSeat: 1 });
     expect(html).toContain('role="tablist"');
     expect(html.match(/role="tab"/g)).toHaveLength(2);
@@ -48,14 +48,41 @@ describe("SandboxPanel", () => {
     expect(html).toContain('value="2"');
   });
 
-  it("shows only the viewer's seat in a private room", () => {
+  it("is titled Admin and marks the viewer's own hero", () => {
+    const html = render({ seats: [{ ...SEATS[0]!, yours: true }, SEATS[1]!] });
+    expect(html).toContain(">Admin</h2>");
+    expect(html).toMatch(/aria-selected="true"[^>]*>Dorinthea \(you\)<\/button>/);
+    expect(html).toMatch(/aria-selected="false"[^>]*>Rhinar<\/button>/);
+  });
+
+  it("shows action points only for the hero whose turn it is", () => {
+    const own = render();
+    expect(own).toContain('aria-label="Increase Action points"');
+    expect(own).toContain("0–99");
+    const opponent = render({ initialSeat: 1 });
+    expect(opponent).not.toContain("Action points");
+    expect(opponent).toContain('aria-label="Increase Life"');
+    expect(opponent).toContain('aria-label="Decrease Floating resources"');
+  });
+
+  it("lets life go down to 0", () => {
+    expect(render()).toContain("0–999");
+  });
+
+  it("offers a draw only for seats the viewer controls", () => {
+    const seats: SandboxSeat[] = [{ ...SEATS[0]!, deckCount: 31 }, SEATS[1]!];
+    expect(render({ seats })).toMatch(/<div class="sandbox-section sandbox-draw"><button type="button">Draw a card \(31 left\)<\/button>/);
+    expect(render({ seats: [{ ...SEATS[0]!, deckCount: 0 }] })).toMatch(/<button type="button" disabled="">Draw a card \(0 left\)/);
+    expect(render({ seats, pending: true })).toMatch(/<button type="button" disabled="">Draw a card/);
+    expect(render({ seats, initialSeat: 1 })).not.toContain("Draw a card");
+  });
+
+  it("shows only one seat without tabs when given one", () => {
     const html = render({ seats: [SEATS[0]!] });
     expect(html).not.toContain('role="tab"');
     expect(html).toContain('class="sandbox-seat-name">Dorinthea</p>');
     expect(html).not.toContain("Rhinar");
     expect(html).toContain('value="20"');
-    expect(html).toContain('aria-label="Increase Life"');
-    expect(html).toContain('aria-label="Decrease Floating resources"');
   });
 
   it("disables Apply until something changes and shows a refusal reason", () => {
@@ -63,15 +90,32 @@ describe("SandboxPanel", () => {
     expect(html).toMatch(/<button type="submit" class="btn-primary sandbox-apply" disabled="">Apply<\/button>/);
     expect(html).toContain('role="alert"');
     expect(html).toContain("That change isn&#x27;t allowed right now");
-    expect(render({ refusal: "SANDBOX_SEAT_FORBIDDEN" })).toContain("You can only edit your own hero.");
+    expect(render({ refusal: "SANDBOX_SEAT_FORBIDDEN" })).toContain("You can only do that to your own hero.");
   });
 
   it("sends only the changed counters, life first", () => {
-    expect(sandboxCounterEdits(SEATS[1]!, { life: 18, resources: 2 })).toEqual([]);
-    expect(sandboxCounterEdits(SEATS[1]!, { life: 9, resources: 5 })).toEqual([
-      { kind: "set-life", life: 9 },
+    expect(sandboxCounterEdits(SEATS[1]!, { life: 18, resources: 2, actionPoints: null })).toEqual([]);
+    expect(sandboxCounterEdits(SEATS[1]!, { life: 0, resources: 5, actionPoints: null })).toEqual([
+      { kind: "set-life", life: 0 },
       { kind: "set-resources", resources: 5 },
     ]);
+    expect(sandboxCounterEdits(SEATS[0]!, { life: 20, resources: 0, actionPoints: 3 })).toEqual([
+      { kind: "set-action-points", actionPoints: 3 },
+    ]);
+    // A turn ending under the draft drops its action points.
+    expect(sandboxCounterEdits(SEATS[1]!, { life: 18, resources: 2, actionPoints: 3 })).toEqual([]);
+  });
+});
+
+describe("canOpenAdmin", () => {
+  const live = { spectating: false, replaying: false, yourSeat: 0, gameOver: false };
+  it("is available to seated players in every live game", () => {
+    expect(canOpenAdmin(live)).toBe(true);
+    expect(canOpenAdmin({ ...live, yourSeat: 1 })).toBe(true);
+    expect(canOpenAdmin({ ...live, spectating: true })).toBe(false);
+    expect(canOpenAdmin({ ...live, replaying: true })).toBe(false);
+    expect(canOpenAdmin({ ...live, yourSeat: null })).toBe(false);
+    expect(canOpenAdmin({ ...live, gameOver: true })).toBe(false);
   });
 });
 

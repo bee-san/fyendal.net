@@ -23897,6 +23897,306 @@
       "value": "Uma habilidade ativada resolve sem efeito porque sua fonte não existe mais"
     }
   ],
+  "engine.log.admin.action.points.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " ganha "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "um Action Point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.action.points.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " perde "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "um Action Point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Action Points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.draw": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " compra uma carta"
+    }
+  ],
+  "engine.log.admin.life.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " ganha "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " de vida"
+    }
+  ],
+  "engine.log.admin.life.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " perde "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " de vida"
+    }
+  ],
+  "engine.log.admin.resources.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " ganha "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recurso"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.resources.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " usou o menu de admin: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " perde "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recurso"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " recursos"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "engine.log.ally.life.restored": [
     {
       "type": 0,
@@ -28768,6 +29068,62 @@
       "pluralType": "cardinal"
     }
   ],
+  "game.admin.actionPoints": [
+    {
+      "type": 0,
+      "value": "Action Points"
+    }
+  ],
+  "game.admin.draw": [
+    {
+      "type": 0,
+      "value": "Comprar uma carta (restam "
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")"
+    }
+  ],
+  "game.admin.lethal": [
+    {
+      "type": 0,
+      "value": "Com 0 de vida, "
+    },
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " perde a partida."
+    }
+  ],
+  "game.admin.open": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.title": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.you": [
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " (você)"
+    }
+  ],
   "game.attack.this": [
     {
       "type": 0,
@@ -32370,7 +32726,7 @@
   "game.sandbox.convert.description": [
     {
       "type": 0,
-      "value": "As ferramentas de Sandbox permitem editar a sua própria vida, recursos, deck e cartas. Esta partida deixa de contar para o histórico, as estatísticas e as conquistas, e isso não pode ser desfeito."
+      "value": "As ferramentas de Sandbox permitem mover as suas próprias cartas e organizar o seu deck. Esta partida deixa de contar para o histórico, as estatísticas e as conquistas, e isso não pode ser desfeito."
     }
   ],
   "game.sandbox.convert.title": [
@@ -32519,12 +32875,6 @@
       "value": "Os movimentos são silenciosos: nada é ativado. Cada movimento aparece no registro da partida e pode ser desfeito."
     }
   ],
-  "game.sandbox.open": [
-    {
-      "type": 0,
-      "value": "Ferramentas de sandbox"
-    }
-  ],
   "game.sandbox.range": [
     {
       "type": 1,
@@ -32554,13 +32904,13 @@
   "game.sandbox.refusal.seat": [
     {
       "type": 0,
-      "value": "Você só pode editar o seu próprio hero."
+      "value": "Você só pode fazer isso com o seu próprio hero."
     }
   ],
   "game.sandbox.refusal.unavailable": [
     {
       "type": 0,
-      "value": "Essa mudança não é permitida agora. Os recursos flutuantes não podem mudar durante um pagamento."
+      "value": "Essa mudança não é permitida agora. Tente de novo quando a stack estiver vazia e nenhuma escolha ou pagamento estiver em andamento."
     }
   ],
   "game.sandbox.reset": [
@@ -32579,12 +32929,6 @@
     {
       "type": 0,
       "value": "Hero a editar"
-    }
-  ],
-  "game.sandbox.title": [
-    {
-      "type": 0,
-      "value": "Sandbox"
     }
   ],
   "game.sandbox.zoneButton": [

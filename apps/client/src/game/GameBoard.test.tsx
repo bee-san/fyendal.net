@@ -642,20 +642,22 @@ describe("GameBoard sandbox tools", () => {
     ...overrides,
   } as unknown as StoreState);
 
-  it("offers the panel and deck editor in an unconverted bot game, before the deck is revealed", () => {
+  it("offers the Admin menu and deck editor in an unconverted bot game, before the deck is revealed", () => {
     gameStore.state = baseState({ botGame: true, sandbox: false });
     const html = render();
-    expect(html).toContain('class="hud-sandbox"');
+    expect(html).toContain('class="hud-admin"');
     expect(html).toContain('class="deck-edit-button"');
     expect(html).not.toContain("sandbox-badge");
   });
 
-  it("offers no sandbox tools in an ordinary game or to spectators", () => {
+  it("offers the Admin menu but no card tools in an ordinary game, and nothing to spectators", () => {
     gameStore.state = baseState({ botGame: false, sandbox: false });
-    expect(render()).not.toContain('class="hud-sandbox"');
+    const ordinary = render();
+    expect(ordinary).toContain('class="hud-admin"');
+    expect(ordinary).not.toContain('class="deck-edit-button"');
     gameStore.state = baseState({ botGame: true, sandbox: false, spectating: true, yourSeat: null });
     const spectated = render();
-    expect(spectated).not.toContain('class="hud-sandbox"');
+    expect(spectated).not.toContain('class="hud-admin"');
     expect(spectated).not.toContain('class="deck-edit-button"');
   });
 });
