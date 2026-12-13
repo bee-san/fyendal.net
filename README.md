@@ -58,6 +58,13 @@ disk at `/data` works the same way (Fly.io, Render, a home server).
 - `DATA_DIR` — where the built-in database keeps its files; defaults to `/data`
   (on Railway, the volume's path).
 
+### Playing
+
+- In every match, both players have an **Admin** button. It changes either
+  hero's life, resources and action points, and draws you a card. Each
+  change shows in the game log, and a hero set to 0 life loses.
+- To add cards of your own, see [docs/custom-cards.md](docs/custom-cards.md).
+
 ## Local development
 
 Requirements:

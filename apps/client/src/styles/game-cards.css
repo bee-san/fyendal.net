@@ -34,16 +34,27 @@
   color: inherit;
   text-align: left;
 }
+/* A card without a picture (a custom card, or one still loading) is drawn
+   as text, also inside buttons that set their own lettering. */
 .card-artwork-placeholder {
   position: absolute;
   inset: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 6px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .card-artwork-placeholder .c-cost {
   top: 4px;
   right: 4px;
 }
+.card-artwork-placeholder :is(.c-name, .c-type) { display: block; padding-right: 28px; }
+.card-artwork-placeholder .c-text { display: block; flex: 1 1 auto; min-height: 0; }
+.card-artwork-placeholder .c-text > span { display: block; }
+.card-artwork-placeholder .c-stats { position: static; flex: 0 0 auto; padding-top: 2px; }
 .card-artwork-image {
   position: absolute;
   z-index: 2;

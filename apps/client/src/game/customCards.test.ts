@@ -34,8 +34,9 @@ describe("custom cards in the client", () => {
       expect(html).toContain('<span class="c-atk">6</span>');
     }
     const artwork = renderToStaticMarkup(createElement(CardArtwork, { cardId: "CUSTOMBIGBONK1", alt: "Big Bonk" }));
-    expect(artwork).not.toContain("<img");
+    expect(artwork).not.toContain("card-artwork-image");
     expect(artwork).toContain('<span class="c-type">action - attack</span>');
+    expect(artwork).toContain('src="/icons/life.png"');
   });
 
   it("shows a picture from the custom-cards folder or a full address", () => {

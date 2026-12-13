@@ -175,7 +175,7 @@ export function CardArtwork({
         {data?.cost !== undefined ? <span className="c-cost">{data.cost}</span> : null}
         <span className="c-name">{name}</span>
         {data ? <span className="c-type">{cardTypeLine(data)}</span> : null}
-        {data?.text ? <span className="c-text">{data.text}</span> : null}
+        {data?.text ? <span className="c-text"><RulesText text={data.text} as="span" /></span> : null}
         <span className="c-stats">
           {data?.attack !== undefined ? <span className="c-atk">{data.attack}</span> : null}
           {data?.defense !== undefined ? <span className="c-def">{data.defense}</span> : null}

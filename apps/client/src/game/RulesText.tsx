@@ -8,12 +8,19 @@ const SYMBOL_ICONS: Readonly<Record<string, string>> = {
   i: "/icons/intellect.png",
 };
 
-/** Printed rules text, one paragraph per line, with its symbols drawn as icons. */
-export function RulesText({ text, className }: { text: string; className?: string }) {
+/**
+ * Printed rules text, one paragraph per line, with its symbols drawn as icons.
+ * Inside a button or other inline parent, paragraphs are spans.
+ */
+export function RulesText({ text, className, as: Paragraph = "p" }: {
+  text: string;
+  className?: string;
+  as?: "p" | "span";
+}) {
   return (
     <>
       {text.split("\n").map((paragraph, index) => (
-        <p key={index} className={className}>
+        <Paragraph key={index} className={className}>
           {paragraph.split(/(\{[a-z]\})/g).map((part, partIndex) => {
             const icon = part.startsWith("{") ? SYMBOL_ICONS[part.slice(1, -1)] : undefined;
             return icon ? (
@@ -22,7 +29,7 @@ export function RulesText({ text, className }: { text: string; className?: strin
               <Fragment key={partIndex}>{part}</Fragment>
             );
           })}
-        </p>
+        </Paragraph>
       ))}
     </>
   );
