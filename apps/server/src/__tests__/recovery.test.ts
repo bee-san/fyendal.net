@@ -251,8 +251,8 @@ describe("email transport configuration", () => {
     expect(configuredEmailSender({ EMAIL_PROVIDER: "none" })).toBeNull();
   });
 
-  it("requires an explicit, complete production transport", () => {
-    expect(() => configuredEmailSender({ NODE_ENV: "production" })).toThrow(/EMAIL_PROVIDER/);
+  it("has no production transport unless a complete one is chosen", () => {
+    expect(configuredEmailSender({ NODE_ENV: "production" })).toBeNull();
     expect(() => configuredEmailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "log" })).toThrow();
     expect(() => configuredEmailSender({ NODE_ENV: "production", EMAIL_PROVIDER: "resend" })).toThrow(/RESEND_API_KEY/);
     expect(configuredEmailSender({

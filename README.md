@@ -23,6 +23,41 @@ adjudicate tournament rules. Refer to the
 [official comprehensive rules](https://rules.fabtcg.com/en/cr/) when accuracy
 matters.
 
+## Run your own
+
+One container holds everything: the game server, the website and its
+database. It needs no settings.
+
+### On Railway
+
+1. On [railway.com](https://railway.com), make a new project from this GitHub
+   repository. It builds from the `Dockerfile` by itself.
+2. Attach a volume to the service with the mount path `/data`. It keeps your
+   accounts and decks between deploys.
+3. In the service's networking settings, generate a domain.
+
+Open that address and make an account each. Every push to `main` deploys
+again.
+
+### Anywhere with Docker
+
+```sh
+docker build -t fyendal .
+docker run -d --name fyendal --restart unless-stopped \
+  -p 8080:8080 -v fyendal-data:/data fyendal
+```
+
+Open <http://localhost:8080>. Any host that runs a Dockerfile and gives it a
+disk at `/data` works the same way (Fly.io, Render, a home server).
+
+### Optional settings
+
+- `FABRARY_API_SECRET` — lets you import decks from Fabrary links. Without it,
+  paste a deck's export text instead.
+- `DATABASE_URL` — use your own Postgres instead of the one built in.
+- `DATA_DIR` — where the built-in database keeps its files; defaults to `/data`
+  (on Railway, the volume's path).
+
 ## Local development
 
 Requirements:
@@ -64,9 +99,10 @@ through environment variables when needed:
 - `DATABASE_URL` — defaults to
   `postgres://fyendal:fyendal@localhost:5432/fyendal`.
 - `APP_ORIGIN` — allowed browser origin; defaults to
-  `http://localhost:5173` in development.
+  `http://localhost:5173` in development, and otherwise to the server's own
+  address, which then hosts the client.
 - `RULESET_VERSION` — persisted-game compatibility identifier; the development
-  server defaults to `development-seed`.
+  server defaults to `development-seed`, others to `self-hosted`.
 - `PORT` — API and WebSocket port; defaults to `8080`.
 - `TRUSTED_PROXY_HOPS` — trusted rightmost proxy hops; defaults to `0`.
 - `AUTH_KDF_CONCURRENCY` — concurrent password scrypt jobs; defaults to `1`.
@@ -74,8 +110,11 @@ through environment variables when needed:
   below 1 KiB stay uncompressed, and clients without compression support still work.
   Set `false` in the server/container environment and restart the gateway to
   disable it. Compression does not change game rules or `RULESET_VERSION`.
-- `VITE_API_ORIGIN` — API and WebSocket origin for hosted client builds; local
-  development uses port `8080` automatically.
+- `VITE_API_ORIGIN` — API and WebSocket origin for a client hosted apart from
+  the server; a production build otherwise uses the page's own origin, and
+  local development uses port `8080`.
+- `EMAIL_PROVIDER` — `none` (the production default) or `resend`, for
+  password-recovery email.
 
 ### Experimental Marvel artwork
 

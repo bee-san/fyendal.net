@@ -78,6 +78,7 @@ import {
   apiResetPassword,
   apiRoomReplay,
   apiSaveReplayNote,
+  apiOrigin,
 } from "./auth/auth.js";
 import { createAccountActions } from "./store/accountActions.js";
 import { createReplayActions } from "./store/replayActions.js";
@@ -470,10 +471,7 @@ export const useStore = create<StoreState>((set, get) => {
     pendingOpen.push(onOpen);
     if (ws && ws.readyState === WebSocket.CONNECTING) return; // attach to the in-flight attempt
     ws?.close();
-    const apiOrigin = (import.meta.env.VITE_API_ORIGIN as string | undefined) ?? "";
-    const url = apiOrigin
-      ? apiOrigin.replace(/^http(s?):\/\//, "ws$1://")
-      : `ws://${location.hostname}:8080`;
+    const url = apiOrigin().replace(/^http(s?):\/\//, "ws$1://");
     const socket = new WebSocket(liveWebSocketUrl(url));
     const decoder = new LiveServerMessageDecoder();
     let streamFailed = false;

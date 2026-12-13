@@ -7,8 +7,8 @@ import { ensureActiveRuleset } from "../rulesetFence.js";
 
 /** Build production dependencies before the HTTP/WebSocket listener opens. */
 export async function composeProductionGateway() {
-  const rulesetVersion = process.env.RULESET_VERSION;
-  if (!rulesetVersion) throw new Error("RULESET_VERSION is required");
+  // A self-hosted server with no operator keeps one ruleset for good.
+  const rulesetVersion = process.env.RULESET_VERSION || "self-hosted";
   const db = await createPool();
   try {
     await ensureActiveRuleset(db, rulesetVersion);

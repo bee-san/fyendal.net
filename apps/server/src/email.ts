@@ -46,11 +46,10 @@ export function createLogSender(log: (line: string) => void = console.log): Emai
 }
 
 /** Selects the transport from EMAIL_PROVIDER (`resend`, `log`, or `none`).
- * Production must choose explicitly; `none` disables recovery email. */
+ * Production defaults to `none`, which disables recovery email. */
 export function configuredEmailSender(env: NodeJS.ProcessEnv = process.env): EmailSender | null {
   const production = env.NODE_ENV === "production";
-  const provider = env.EMAIL_PROVIDER ?? (production ? undefined : "log");
-  if (provider === undefined) throw new Error("EMAIL_PROVIDER is required in production");
+  const provider = env.EMAIL_PROVIDER ?? (production ? "none" : "log");
   if (provider === "none") return null;
   if (provider === "log") {
     if (production) throw new Error("EMAIL_PROVIDER=log is not allowed in production");

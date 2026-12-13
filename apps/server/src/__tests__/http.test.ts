@@ -1,6 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { decodeAccountBetaResponse, decodeAchievementsResponse, decodeMatchRecordsResponse, decodeMatchesResponse } from "@fyendal/protocol";
 import { cardData, precon } from "@fyendal/cards";
@@ -532,6 +535,74 @@ describe("production browser boundary", () => {
     });
     expect(rejected.status).toBe(403);
     expect(await rejected.json()).toEqual({ ok: false, error: "origin not allowed" });
+  });
+
+  it("allows only the server's own host when no APP_ORIGIN is set", async () => {
+    const url = await startApi({ appOrigin: null });
+    const own = await fetch(`${url}/api/health`, { headers: { Origin: url } });
+    expect(own.status).toBe(200);
+    expect(own.headers.get("access-control-allow-origin")).toBe(url);
+    const other = await fetch(`${url}/api/health`, { headers: { Origin: "https://evil.example" } });
+    expect(other.status).toBe(403);
+  });
+});
+
+describe("hosting the client", () => {
+  let clientDir: string;
+
+  beforeAll(async () => {
+    clientDir = await mkdtemp(join(tmpdir(), "fyendal-client-"));
+    await mkdir(join(clientDir, "assets"));
+    await mkdir(join(clientDir, "terms"));
+    await writeFile(join(clientDir, "index.html"), "<!doctype html><p>home</p>");
+    await writeFile(join(clientDir, "terms", "index.html"), "<!doctype html><p>terms</p>");
+    await writeFile(join(clientDir, "assets", "app-1a2b.js"), `console.log(${JSON.stringify("x".repeat(4096))});`);
+    await writeFile(join(clientDir, "logo.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it("serves files, folder pages and page routes, and leaves /api to the server", async () => {
+    const url = await startApi({ clientDir });
+    const home = await fetch(`${url}/`);
+    expect(home.status).toBe(200);
+    expect(home.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(home.headers.get("cache-control")).toBe("no-cache");
+    expect(home.headers.get("content-security-policy")).toBeNull();
+    expect(await home.text()).toContain("home");
+
+    expect(await (await fetch(`${url}/terms/`)).text()).toContain("terms");
+    expect(await (await fetch(`${url}/terms`)).text()).toContain("terms");
+    const room = await fetch(`${url}/room/ABCD`);
+    expect(room.status).toBe(200);
+    expect(await room.text()).toContain("home");
+
+    const logo = await fetch(`${url}/logo.png`);
+    expect(logo.headers.get("content-type")).toBe("image/png");
+    expect(Buffer.from(await logo.arrayBuffer())).toHaveLength(4);
+
+    const health = await fetch(`${url}/api/health`);
+    expect(await health.json()).toEqual({ ok: true });
+    expect((await fetch(`${url}/api/nope`)).status).toBe(404);
+  });
+
+  it("caches fingerprinted assets for good and never answers a missing file with the page", async () => {
+    const url = await startApi({ clientDir });
+    const asset = await fetch(`${url}/assets/app-1a2b.js`, { headers: { "Accept-Encoding": "gzip" } });
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(asset.headers.get("content-encoding")).toBe("gzip");
+    expect(await asset.text()).toContain("xxxx");
+
+    const etag = asset.headers.get("etag")!;
+    const again = await fetch(`${url}/assets/app-1a2b.js`, { headers: { "If-None-Match": etag } });
+    expect(again.status).toBe(304);
+
+    for (const missing of ["/assets/old-9z9z.js", "/missing.png"]) {
+      const response = await fetch(`${url}${missing}`);
+      expect(response.status, missing).toBe(404);
+      expect(response.headers.get("cache-control"), missing).toBe("no-cache");
+    }
+    const outside = await fetch(`${url}/..%2f..%2f..%2f..%2fetc%2fpasswd`);
+    expect(await outside.text()).not.toContain("root:");
   });
 });
 
