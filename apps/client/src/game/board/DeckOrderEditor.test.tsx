@@ -64,7 +64,7 @@ describe("DeckOrderEditor", () => {
     expect(refused).toContain('role="alert"');
     expect(refused).toContain("The deck can&#x27;t change right now.");
     expect(refused).not.toContain("aria-describedby");
-    expect(render({ refusal: "SANDBOX_SEAT_FORBIDDEN" })).toContain("You can only edit your own hero.");
+    expect(render({ refusal: "SANDBOX_SEAT_FORBIDDEN" })).toContain("You can only do that to your own hero.");
     const empty = render({ deck: [] });
     expect(empty).toContain("The deck is empty.");
     expect(empty).toMatch(/class="deck-order-shuffle" disabled=""/);

@@ -27,7 +27,7 @@ import {
 import { useDeckCardFeedback } from "./DeckCardToast.js";
 import { SideRail } from "./SideRail.js";
 import { ShareReplayDialog, savedReplayDaysLeft } from "../history/ShareReplayDialog.js";
-import { SandboxPanel, canOpenSandbox, type SandboxSeat, type SandboxZone } from "./SandboxPanel.js";
+import { SandboxPanel, canOpenAdmin, canOpenSandbox, type SandboxSeat, type SandboxZone } from "./SandboxPanel.js";
 import { SandboxConvertConfirm } from "./SandboxConvertConfirm.js";
 import { DeckOrderEditor, DeckRevealConfirm } from "./board/DeckOrderEditor.js";
 import { loadDeckOrderRevealAccepted, saveDeckOrderRevealAccepted } from "../storage.js";
@@ -766,33 +766,45 @@ export function GameBoard() {
         note.roomVersion === liveNoteRoomVersion
         || (note.roomVersion === undefined && note.frame === liveNoteFrame))?.text ?? null;
   const canSendEmote = !spectating && !replaying && connected && !soloGame;
-  // Sandbox tools are desktop-only for now.
+  const gameOver = view.phase === "game-over";
+  const canAdmin = canOpenAdmin({ spectating, replaying, yourSeat, gameOver });
+  // Sandbox card tools are desktop-only for now.
   const canSandbox = !mobileFloatViewport && !mobileLandscapeViewport
-    && canOpenSandbox({ sandbox, botGame, spectating, replaying, yourSeat, gameOver: view.phase === "game-over" });
+    && canOpenSandbox({ sandbox, botGame, spectating, replaying, yourSeat, gameOver });
   const confirmSandbox = canSandbox && !sandbox
     ? (send: () => boolean | void, then?: () => void) => {
         clearSandboxEditRefusal();
         setSandboxConvert({ send, then, sending: false });
       }
     : undefined;
-  const sandboxSeats: SandboxSeat[] = (soloGame ? [seat, 1 - seat] : [yourSeat ?? seat]).map((candidate) => {
+  const controlledSeats = soloGame ? [seat, 1 - seat] : [yourSeat ?? seat];
+  const adminSeats: SandboxSeat[] = [seat, 1 - seat].map((candidate) => {
     const player = view.players[candidate]!;
+    const controlled = controlledSeats.includes(candidate);
     return {
       seat: candidate as 0 | 1,
       heroName: player.heroName,
+      ...(!soloGame && candidate === yourSeat ? { yours: true } : {}),
       life: player.life,
       resources: player.resources,
-      zones: {
-        hand: player.hand.length,
-        // An unconverted bot game reveals the deck on conversion.
-        deck: player.deck?.length ?? (sandbox ? null : player.deckCount),
-        graveyard: player.graveyard.length,
-        banish: player.banish.filter((card) => !card.faceDown).length,
-      },
+      actionPoints: candidate === view.activePlayer && view.phase !== "start" && view.phase !== "end"
+        ? player.actionPoints
+        : null,
+      ...(controlled ? { deckCount: player.deckCount } : {}),
+      ...(controlled && canSandbox
+        ? {
+            zones: {
+              hand: player.hand.length,
+              // An unconverted bot game reveals the deck on conversion.
+              deck: player.deck?.length ?? (sandbox ? null : player.deckCount),
+              graveyard: player.graveyard.length,
+              banish: player.banish.filter((card) => !card.faceDown).length,
+            },
+          }
+        : {}),
     };
   });
-  const seatEditable = (seatIndex: number) => canSandbox
-    && sandboxSeats.some((candidate) => candidate.seat === seatIndex);
+  const seatEditable = (seatIndex: number) => canSandbox && controlledSeats.includes(seatIndex);
   const deckEditable = (seatIndex: number) => seatEditable(seatIndex) && view.players[seatIndex]?.deck !== undefined;
   // Before conversion the deck is hidden; opening the editor converts and reveals it.
   const deckEditOffered = (seatIndex: number) => seatEditable(seatIndex)
@@ -813,11 +825,7 @@ export function GameBoard() {
     if (accepted) setDeckEditorSeat(seatIndex as 0 | 1);
     else setDeckRevealSeat(seatIndex as 0 | 1);
   };
-  const overlaySource = editableOverlaySource(
-    overlay?.source,
-    canSandbox,
-    sandboxSeats.map((candidate) => candidate.seat),
-  );
+  const overlaySource = editableOverlaySource(overlay?.source, canSandbox, controlledSeats);
   const shownOverlay = overlay && overlaySource
     ? { ...overlay, cards: view.players[overlaySource.seat]![overlaySource.zone] }
     : overlay;
@@ -853,7 +861,7 @@ export function GameBoard() {
   const deckEditorPlayer = deckEditorSeat !== null && deckEditable(deckEditorSeat)
     ? view.players[deckEditorSeat]!
     : null;
-  const openSandbox = () => {
+  const openAdmin = () => {
     clearSandboxEditRefusal();
     setSandboxOpen(true);
   };
@@ -1882,7 +1890,7 @@ export function GameBoard() {
         passUntil={passUntilControl("hud")}
         onUndo={mobileLandscapeViewport && canUndo ? () => undoAndDismissAnnouncement("last-action") : null}
         undoDisabled={roomCommandPending}
-        onOpenSandbox={canSandbox ? openSandbox : null}
+        onOpenAdmin={canAdmin && !mobileFloatViewport && !mobileLandscapeViewport ? openAdmin : null}
         rail={mobileLandscapeViewport
           ? {
               oppIdentity: oppNameplate,
@@ -2057,6 +2065,7 @@ export function GameBoard() {
         onToggleFullscreen={fullscreen.toggle}
         unreadMessageCount={authUser && !replaying ? unreadMessageCount : 0}
         onOpenSocial={authUser && !replaying ? () => setSocialOpen(true) : undefined}
+        onOpenAdmin={canAdmin ? openAdmin : null}
         collapsed={railCollapsed}
         onToggleCollapsed={() => setRailCollapsed((collapsed) => !collapsed)}
         turn={view.turn}
@@ -2165,16 +2174,15 @@ export function GameBoard() {
         backgroundSearching={backgroundSearching}
         onStopBackgroundSearch={stopBackgroundMatchmaking}
       />
-      {sandboxOpen && canSandbox ? (
+      {sandboxOpen && canAdmin ? (
         <SandboxPanel
-          seats={sandboxSeats}
+          seats={adminSeats}
           initialSeat={yourSeat as 0 | 1}
           pending={roomCommandPending}
           refusal={sandboxEditRefusal}
           onEdit={sendSandboxEdit}
           onClearRefusal={clearSandboxEditRefusal}
-          onOpenZone={openSandboxZone}
-          confirmFirst={confirmSandbox}
+          onOpenZone={canSandbox ? openSandboxZone : undefined}
           onClose={() => setSandboxOpen(false)}
         />
       ) : null}

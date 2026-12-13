@@ -22973,6 +22973,262 @@
       "value": "An activated ability resolves without effect because its source is gone"
     }
   ],
+  "engine.log.admin.action.points.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " gains "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "an action point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " action points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.action.points.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " loses "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "an action point"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " action points"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.draw": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " draws a card"
+    }
+  ],
+  "engine.log.admin.life.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " gains "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " life"
+    }
+  ],
+  "engine.log.admin.life.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " loses "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " life"
+    }
+  ],
+  "engine.log.admin.resources.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " gains "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " resource"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " resources"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "engine.log.admin.resources.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " used the admin menu: "
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " loses "
+    },
+    {
+      "type": 6,
+      "value": "amount",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " resource"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " resources"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "engine.log.ally.life.restored": [
     {
       "type": 1,
@@ -27322,6 +27578,62 @@
       "pluralType": "cardinal"
     }
   ],
+  "game.admin.actionPoints": [
+    {
+      "type": 0,
+      "value": "Action points"
+    }
+  ],
+  "game.admin.draw": [
+    {
+      "type": 0,
+      "value": "Draw a card ("
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": " left)"
+    }
+  ],
+  "game.admin.lethal": [
+    {
+      "type": 0,
+      "value": "At 0 life, "
+    },
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " loses the game."
+    }
+  ],
+  "game.admin.open": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.title": [
+    {
+      "type": 0,
+      "value": "Admin"
+    }
+  ],
+  "game.admin.you": [
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " (you)"
+    }
+  ],
   "game.attack.this": [
     {
       "type": 0,
@@ -30770,7 +31082,7 @@
   "game.sandbox.convert.description": [
     {
       "type": 0,
-      "value": "Sandbox tools let you edit your own life, resources, deck, and cards. This game will stop counting toward match history, stats, and achievements, and this can't be undone."
+      "value": "Sandbox tools let you move your own cards and arrange your deck. This game will stop counting toward match history, stats, and achievements, and this can't be undone."
     }
   ],
   "game.sandbox.convert.title": [
@@ -30919,12 +31231,6 @@
       "value": "Moves are silent: nothing triggers. Each move appears in the game log and can be undone."
     }
   ],
-  "game.sandbox.open": [
-    {
-      "type": 0,
-      "value": "Sandbox tools"
-    }
-  ],
   "game.sandbox.range": [
     {
       "type": 1,
@@ -30954,13 +31260,13 @@
   "game.sandbox.refusal.seat": [
     {
       "type": 0,
-      "value": "You can only edit your own hero."
+      "value": "You can only do that to your own hero."
     }
   ],
   "game.sandbox.refusal.unavailable": [
     {
       "type": 0,
-      "value": "That change isn't allowed right now. Floating resources can't change while a payment is in progress."
+      "value": "That change isn't allowed right now. Try again when the stack is empty and no choice or payment is in progress."
     }
   ],
   "game.sandbox.reset": [
@@ -30979,12 +31285,6 @@
     {
       "type": 0,
       "value": "Hero to edit"
-    }
-  ],
-  "game.sandbox.title": [
-    {
-      "type": 0,
-      "value": "Sandbox"
     }
   ],
   "game.sandbox.zoneButton": [

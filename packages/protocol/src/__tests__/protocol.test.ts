@@ -559,6 +559,10 @@ describe("client messages", () => {
     expect(decodeManualEdit({ kind: "reorder-deck", instanceIds: Array.from({ length: 256 }, (_, i) => i) })).not.toBeNull();
     expect(decodeManualEdit({ kind: "shuffle-deck" })).toEqual({ kind: "shuffle-deck" });
     expect(decodeManualEdit({ kind: "reveal-deck" })).toEqual({ kind: "reveal-deck" });
+    expect(decodeManualEdit({ kind: "set-action-points", actionPoints: 2 })).toEqual({ kind: "set-action-points", actionPoints: 2 });
+    expect(decodeManualEdit({ kind: "draw-card" })).toEqual({ kind: "draw-card" });
+    expect(decodeClientMessage({ type: "sandbox-edit", seat: 1, edit: { kind: "set-life", life: 0 } })).not.toBeNull();
+    expect(decodeClientMessage({ type: "sandbox-edit", seat: 0, edit: { kind: "draw-card" } })).not.toBeNull();
     for (const to of ["hand", "deck-top", "deck-bottom", "graveyard", "banish"]) {
       expect(decodeManualEdit({ kind: "move-card", instanceId: 4, to })).toEqual({ kind: "move-card", instanceId: 4, to });
     }
@@ -578,6 +582,12 @@ describe("client messages", () => {
       { kind: "reorder-deck", instanceIds: [1], extra: 1 },
       { kind: "shuffle-deck", seed: 1 },
       { kind: "reveal-deck", seat: 0 },
+      { kind: "set-action-points" },
+      { kind: "set-action-points", actionPoints: 0.5 },
+      { kind: "set-action-points", actionPoints: "1" },
+      { kind: "set-action-points", actions: 1 },
+      { kind: "draw-card", count: 1 },
+      { kind: "draw-card", seat: 1 },
       { kind: "move-card", instanceId: 4 },
       { kind: "move-card", instanceId: -1, to: "hand" },
       { kind: "move-card", instanceId: "4", to: "hand" },

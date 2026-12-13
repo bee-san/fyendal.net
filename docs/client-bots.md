@@ -42,11 +42,12 @@ itself once per runtime pair (guarded in `sessionStorage`) and shows the
 refresh notice if the reload still serves the stale bundle.
 
 A bot game starts recorded and becomes sandbox on the human's first accepted
-`sandbox-edit` (the deck editor sends a no-op `reveal-deck` to convert before
-showing the order); conversion is permanent, undo included. Background search
-never converts: a matched PvP game is a new room. The human may edit only
-their own seat, and edits bump the room version, so in-flight bot work goes
-stale like undo. The human sees their own deck in order; the bot seat's
+sandbox-only `sandbox-edit` (the deck editor sends a no-op `reveal-deck` to
+convert before showing the order); conversion is permanent, undo included.
+Admin-menu edits (life, resources, action points, drawing) never convert.
+Background search never converts: a matched PvP game is a new room. The human
+may move cards and edit the deck only for their own seat, and edits bump the
+room version, so in-flight bot work goes stale like undo. The human sees their own deck in order; the bot seat's
 projection never reveals a deck, and snapshots re-sort both decks, so tasks
 are identical whatever order the human set. A converted game keeps a sandbox
 replay but writes no match row, counters, achievements, or analytics, and its

@@ -1680,7 +1680,7 @@ export function createGameServer(port: number, deps: ServerDeps): http.Server {
           send(ws, { type: "error", message: r.error });
           return;
         }
-        await afterStateCommit(player.code, r.version);
+        await afterStateCommit(player.code, r.version, r.replayFinalizationId);
         return;
       }
       case "claim-victory": {
