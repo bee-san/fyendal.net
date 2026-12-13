@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardData } from "@fyendal/shared";
 import { functionalKeyOf } from "../functional.js";
-import { cardData } from "../index.js";
+import { cardData, isCustomCard } from "../index.js";
 import { registry } from "../scripts/index.js";
 import { printedDirectArcaneDamageEffect } from "../scripts/shared/arcane.js";
 import vanilla from "../data/vanilla.json" with { type: "json" };
@@ -15,7 +15,8 @@ import { hasType } from "@fyendal/shared";
  * contain stale entries (keys no longer in the data, or keys that now have
  * scripts).
  */
-const printings = Object.values(cardData) as CardData[];
+// Custom cards are played out by hand (docs/custom-cards.md).
+const printings = (Object.values(cardData) as CardData[]).filter((card) => !isCustomCard(card));
 const dataKeys = new Set(printings.map((c) => functionalKeyOf(c)));
 const vanillaKeys = new Set(Object.keys(vanilla));
 const functionalCards = new Map<string, CardData>();

@@ -1,6 +1,6 @@
 import type { CardData, Decklist, DeckPool, Format, PresentedDeck } from "@fyendal/shared";
 import { decodeCardDataList } from "./cardData.js";
-import { functionalKey, functionalKeyOf } from "./functional.js";
+import { functionalKey, functionalKeyOf, normalizeCardName } from "./functional.js";
 import * as canonicalTokens from "./scripts/tokens.js";
 import cards1HP from "./data/cards/1HP.json" with { type: "json" };
 import cardsAAC from "./data/cards/AAC.json" with { type: "json" };
@@ -124,11 +124,14 @@ import cardsWIN from "./data/cards/WIN.json" with { type: "json" };
 import cardsWOD from "./data/cards/WOD.json" with { type: "json" };
 import cardsXXX from "./data/cards/XXX.json" with { type: "json" };
 import cardsZEN from "./data/cards/ZEN.json" with { type: "json" };
+import rawCustomCards from "./data/custom-cards.json" with { type: "json" };
 import rawDecklists from "./data/decklists.json" with { type: "json" };
+import { decodeCustomCards } from "./customCards.js";
 import rawPreconsJson from "./data/precons.json" with { type: "json" };
 import { validateArenaAgainstCards, validatePresentationAgainstCards } from "./presentation.js";
+export { CUSTOM_SET, isCustomCard } from "./customCards.js";
 export { equipmentFitsSlot, isWeaponZoneCard } from "./equipment.js";
-export { functionalKey, functionalKeyOf } from "./functional.js";
+export { functionalKey, functionalKeyOf, normalizeCardName } from "./functional.js";
 import { FUTURE_SET_CODES, formatLegalityIssues } from "./formatLegality.js";
 export {
   CLASSIC_CONSTRUCTED_LEGALITY_CHECKED_ON,
@@ -848,19 +851,28 @@ const rawCardList = decodeCardDataList([
   ...cardsSBW,
 ], "packages/cards/src/data/cards");
 
-export const cardList = rawCardList.map((c) => {
-  const key = functionalKeyOf(c);
-  const keywords = KEYWORD_OVERRIDES[key];
-  const subtypes = SUBTYPE_OVERRIDES[key];
-  const text = TEXT_OVERRIDES[key];
-  if (!keywords && !subtypes && !text) return c;
-  return {
-    ...c,
-    ...(keywords ? { keywords } : {}),
-    ...(subtypes ? { subtypes } : {}),
-    ...(text ? { text } : {}),
-  };
-});
+const customCards = decodeCustomCards(rawCustomCards, rawCardList, "packages/cards/src/data/custom-cards.json");
+
+/** Custom card id -> its `image` as written in custom-cards.json. */
+export const customCardImages: Readonly<Record<string, string>> = customCards.images;
+
+export const cardList = [
+  ...rawCardList.map((c) => {
+    const key = functionalKeyOf(c);
+    const keywords = KEYWORD_OVERRIDES[key];
+    const subtypes = SUBTYPE_OVERRIDES[key];
+    const text = TEXT_OVERRIDES[key];
+    if (!keywords && !subtypes && !text) return c;
+    return {
+      ...c,
+      ...(keywords ? { keywords } : {}),
+      ...(subtypes ? { subtypes } : {}),
+      ...(text ? { text } : {}),
+    };
+  }),
+  // Last, so a name shared with a real card at another pitch finds the real one.
+  ...customCards.cards,
+];
 
 const canonicalTokenIds = new Set<string>(Object.values(canonicalTokens));
 
@@ -920,22 +932,6 @@ export function warnOnInconsistentPrintings(printings: CardData[]): void {
 }
 
 // ── Human-name lookup (decklist import) ─────────────────────────────────────
-
-/** Normalize a card name for human-provided input matching (decklist exports).
- *  Split cards are written "A // B" in our data; exports also use "A//B" or
- *  "A||B" — all normalize to the same key. Diacritics and Icelandic eth are
- *  folded to keyboard-friendly ASCII so exports such as "Jarl Vetreidi" still
- *  match the printed name "Jarl Vetreiði". */
-export function normalizeCardName(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/ð/g, "d")
-    .replace(/\s*(?:\/\/|\|\|)\s*/g, " // ")
-    .replace(/\s+/g, " ");
-}
 
 const byFunctionalKey = new Map<string, CardData>();
 const byName = new Map<string, CardData[]>();

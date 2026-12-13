@@ -221,6 +221,7 @@ export function SideRail({
   onStopBackgroundSearch,
   unreadMessageCount = 0,
   onOpenSocial,
+  onOpenAdmin = null,
 }: {
   collapsed: boolean;
   onToggleCollapsed: () => void;
@@ -312,6 +313,8 @@ export function SideRail({
   onStopBackgroundSearch: () => void;
   unreadMessageCount?: number;
   onOpenSocial?: () => void;
+  /** Phones reach the admin menu here; desktop has it in the HUD. */
+  onOpenAdmin?: (() => void) | null;
 }) {
   const intl = useIntl();
   const [showSettings, setShowSettings] = useState<SettingsTab | null>(null);
@@ -822,6 +825,17 @@ export function SideRail({
                 {intl.formatMessage({
                   id: noteText !== null ? "game.notes.edit" : "game.notes.add",
                 })}
+              </button>
+            ) : null}
+            {onOpenAdmin ? (
+              <button
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setShowUtilities(false);
+                  onOpenAdmin();
+                }}
+              >
+                {intl.formatMessage({ id: "game.admin.open" })}
               </button>
             ) : null}
             {(onConcede || onUndo || onPriorityWindowModeChange) ? (

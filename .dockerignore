@@ -16,6 +16,7 @@ apps/server/data
 deploy
 scripts/*
 !scripts/generate-bot-runtime.mjs
+!scripts/docker-entrypoint.sh
 *.md
 Dockerfile
 docker-compose.yml

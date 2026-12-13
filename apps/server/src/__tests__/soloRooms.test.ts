@@ -221,7 +221,7 @@ describe("solo rooms", () => {
     const latest = (await db.query("SELECT view FROM replay_frames ORDER BY room_version DESC LIMIT 1")).rows[0]!;
     const view = typeof latest.view === "string" ? JSON.parse(latest.view) : latest.view;
     expect(view.players[1].life).toBe(7);
-    expect(JSON.stringify(view.logEntries)).toContain("engine.log.manual.life");
+    expect(JSON.stringify(view.logEntries)).toContain("engine.log.admin.life.lost");
     expect(JSON.stringify(view.logEntries)).toContain("engine.log.manual.deck");
 
     const room = (await store.getRoom(code))!;

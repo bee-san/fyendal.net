@@ -35,9 +35,10 @@ function opponentLabel(intl: IntlShape, participant: MatchSummary["players"][num
 }
 
 export function Side({ heroId, caption = null }: { heroId: string; caption?: string | null }) {
+  const art = cardImageUrl(heroId);
   return (
     <span className="match-side">
-      <img className="match-side-art" src={cardImageUrl(heroId)} alt="" loading="lazy" />
+      {art ? <img className="match-side-art" src={art} alt="" loading="lazy" /> : <span className="match-side-art" />}
       <span className="match-side-copy">
         <span className="match-side-hero">{heroName(heroId)}</span>
         {caption ? <span className="match-side-caption">{caption}</span> : null}

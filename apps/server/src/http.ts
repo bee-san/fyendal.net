@@ -33,6 +33,8 @@ import {
   resolveFabraryPlayDeck, resolveFreshDeck, setDeckArt, updateDeck,
 } from "./decks.js";
 import { clientIp, configuredTrustedProxyHops } from "./network.js";
+import { acceptsGzip } from "./acceptEncoding.js";
+import { configuredClientDir, createClientFiles, isClientRequest } from "./clientFiles.js";
 import {
   deleteAccount,
   exportAccount,
@@ -156,8 +158,10 @@ export function createRateLimiter(
 
 export interface ApiDeps {
   db: Queryable;
-  /** Exact browser origin allowed to call the API. Null permits non-browser clients only. */
+  /** Exact browser origin allowed to call the API. Null permits the server's own host. */
   appOrigin?: string | null;
+  /** The built client to host; null hosts none. Defaults to configuredClientDir(). */
+  clientDir?: string | null;
   /** Number of rightmost proxy hops trusted to have appended XFF. Default 0. */
   trustedProxyHops?: number;
   rateLimiter?: RateLimiter;
@@ -213,26 +217,6 @@ function appendVary(res: http.ServerResponse, value: string): void {
   res.setHeader("Vary", values.join(", "));
 }
 
-function acceptsGzip(value: string | undefined): boolean {
-  let wildcard: number | null = null;
-  for (const item of (value ?? "").split(",")) {
-    const [rawCoding, ...parameters] = item.trim().split(";");
-    const coding = rawCoding?.trim().toLowerCase();
-    if (!coding) continue;
-    let quality = 1;
-    for (const parameter of parameters) {
-      const match = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(parameter);
-      if (match) {
-        const parsed = Number(match[1]);
-        quality = Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? parsed : 0;
-      }
-    }
-    if (coding === "gzip") return quality > 0;
-    if (coding === "*") wildcard = quality;
-  }
-  return (wildcard ?? 0) > 0;
-}
-
 function sendJsonBytes(
   res: http.ServerResponse,
   status: number,
@@ -262,6 +246,24 @@ async function sendStoredReplay(
   sendJsonBytes(res, 200, await gunzip(payload));
 }
 
+/** A browser origin may call the server when it is APP_ORIGIN or, with no
+ *  APP_ORIGIN set, the server's own host (it then hosts the client too). */
+export function originAllowed(
+  origin: string,
+  appOrigin: string | null,
+  headers: http.IncomingHttpHeaders,
+): boolean {
+  if (appOrigin) return origin === appOrigin;
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const forwarded = String(headers["x-forwarded-host"] ?? "").split(",", 1)[0]!.trim();
+  return host === headers.host || (forwarded !== "" && host === forwarded);
+}
+
 function secureResponse(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -274,11 +276,11 @@ function secureResponse(
   res.setHeader("X-Frame-Options", "DENY");
   const origin = req.headers.origin;
   if (!origin) return true;
-  if (!appOrigin || origin !== appOrigin) {
+  if (!originAllowed(origin, appOrigin, req.headers)) {
     sendJson(res, 403, { ok: false, error: "origin not allowed" });
     return false;
   }
-  res.setHeader("Access-Control-Allow-Origin", appOrigin);
+  res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -832,7 +834,18 @@ export function createApiServer(deps: ApiDeps): http.Server {
     },
   };
 
+  const clientDir = deps.clientDir !== undefined ? deps.clientDir : configuredClientDir();
+  const serveClient = clientDir ? createClientFiles(clientDir) : null;
+
   return http.createServer((req, res) => {
+    if (serveClient && isClientRequest(req)) {
+      serveClient(req, res).catch((error: unknown) => {
+        consoleError("client file failed", error);
+        if (res.headersSent) res.destroy();
+        else res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" }).end("server error");
+      });
+      return;
+    }
     if (!secureResponse(req, res, appOrigin)) return;
     if (req.method === "OPTIONS") {
       sendJson(res, 204, {});

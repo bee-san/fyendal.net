@@ -113,7 +113,7 @@ describe("life change animation", () => {
 });
 
 describe("status action", () => {
-  it("puts the sandbox button beside the action points only when given a handler", () => {
+  it("puts the Admin button beside the action points only when given a handler", () => {
     const props = {
       dockRect: null,
       oppHeroCardId: "MON001",
@@ -129,11 +129,11 @@ describe("status action", () => {
       primaryAction: null,
       onPass: vi.fn(),
     } satisfies ComponentProps<typeof StatusFloat>;
-    const html = renderStatus({ ...props, onOpenSandbox: vi.fn() });
-    expect(html).toMatch(/<div class="hud-ap-row"><div class="ap-pip"[^]*?<\/div><button[^>]*aria-label="Sandbox tools"[^>]*class="hud-sandbox"/);
+    const html = renderStatus({ ...props, onOpenAdmin: vi.fn() });
+    expect(html).toMatch(/<div class="hud-ap-row"><div class="ap-pip"[^]*?<\/div><button type="button" class="hud-admin" aria-haspopup="dialog">Admin<\/button>/);
     expect(html).not.toContain("not recorded");
     const plain = renderStatus(props);
-    expect(plain).not.toContain("hud-sandbox");
+    expect(plain).not.toContain("hud-admin");
     expect(plain).not.toContain("hud-ap-row");
   });
 

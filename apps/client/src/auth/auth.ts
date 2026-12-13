@@ -89,13 +89,18 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
-/** API origin override for production hosting (e.g. https://api.fyendal.com).
- *  Default: same host as the page, port 8080 (local dev). */
+/** API origin override for split hosting (e.g. https://api.fyendal.com). */
 const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN as string | undefined) ?? "";
 
+/** The API and WebSocket origin: the page's own in a production build (the
+ *  server hosts the client), the same host on port 8080 in development. */
+export function apiOrigin(): string {
+  if (API_ORIGIN) return API_ORIGIN;
+  return import.meta.env.DEV ? `http://${location.hostname}:8080` : location.origin;
+}
+
 function apiUrl(path: string): string {
-  const base = API_ORIGIN || `http://${location.hostname}:8080`;
-  return `${base}/api/${path}`;
+  return `${apiOrigin()}/api/${path}`;
 }
 
 async function request<T extends { ok: boolean }>(

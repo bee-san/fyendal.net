@@ -4,7 +4,7 @@ import { legalIntents } from "@fyendal/engine";
 import type { GameIntent, ManualEdit, PresentedDeck, ServerMessage } from "@fyendal/shared";
 import type { Queryable } from "../db.js";
 import { encodeWireMessage } from "../errors.js";
-import { PgRoomStore, stateMessage, type SeatCredentials } from "../store.js";
+import { PgRoomStore, isSandboxRoom, stateMessage, type SeatCredentials } from "../store.js";
 import { freshDb } from "./testdb.js";
 
 let db: Queryable;
@@ -37,10 +37,10 @@ async function user(name: string): Promise<number> {
 
 type Seats = readonly [SeatCredentials, SeatCredentials];
 
-async function privateGame(sandbox: boolean): Promise<{ code: string; seats: Seats }> {
+async function privateGame(sandbox: boolean, visibility: "private" | "public" = "private"): Promise<{ code: string; seats: Seats }> {
   const users = [await user("Alice"), await user("Bob")] as const;
   const host = await store.createRoom(
-    "cc", { deckId: DECKS[0], userId: users[0], username: "Alice" }, "private", "legal", sandbox,
+    "cc", { deckId: DECKS[0], userId: users[0], username: "Alice" }, visibility, "legal", sandbox,
   );
   await db.query(
     `INSERT INTO room_presence (room_code, lease_id, token_hash, seat, last_seen_at)
@@ -98,31 +98,42 @@ function codeOf(error: string) {
 }
 
 describe("sandbox edits", () => {
-  it("lets a private sandbox player edit only their own seat, visible to the opponent", async () => {
+  it("lets a private sandbox player edit counters on both seats but cards only on their own", async () => {
     const { code, seats } = await privateGame(true);
-    expect(await edit(code, seats[0], 0, { kind: "set-life", life: 33 })).toMatchObject({ ok: true });
+    expect(await edit(code, seats[0], 0, { kind: "set-life", life: 333 })).toMatchObject({ ok: true });
     expect(await edit(code, seats[0], 0, { kind: "set-resources", resources: 4 })).toMatchObject({ ok: true });
     const room = (await store.getRoom(code))!;
-    expect(room.state!.players[0]!.life).toBe(33);
+    expect(room.state!.players[0]!.life).toBe(333);
     expect(room.state!.players[0]!.resources).toBe(4);
     const opponentView = stateMessage(room, 1);
     if (opponentView?.type !== "state") throw new Error("expected state");
-    expect(opponentView.view.players[0]!.life).toBe(33);
-    expect(JSON.stringify(opponentView.view.logEntries)).toContain("engine.log.manual.life");
-    expect(JSON.stringify(opponentView.view.logEntries)).toContain("engine.log.manual.resources");
+    expect(opponentView.view.players[0]!.life).toBe(333);
+    expect(JSON.stringify(opponentView.view.logEntries)).toContain("engine.log.admin.life.gained");
+    expect(JSON.stringify(opponentView.view.logEntries)).toContain("engine.log.admin.resources.gained");
 
-    const refused = await edit(code, seats[0], 1, { kind: "set-life", life: 1 });
-    expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(codeOf(refused.error)).toBe("SANDBOX_SEAT_FORBIDDEN");
+    expect(await edit(code, seats[0], 1, { kind: "set-life", life: 1 })).toMatchObject({ ok: true });
+    for (const change of [{ kind: "shuffle-deck" }, { kind: "draw-card" }] as const) {
+      const refused = await edit(code, seats[0], 1, change);
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) expect(codeOf(refused.error)).toBe("SANDBOX_SEAT_FORBIDDEN");
+    }
     expect(await edit(code, seats[1], 1, { kind: "set-life", life: 5 })).toMatchObject({ ok: true });
     expect((await store.getRoom(code))!.state!.players[1]!.life).toBe(5);
   });
 
-  it("refuses edits outside sandbox rooms", async () => {
+  it("refuses card and deck edits outside sandbox rooms", async () => {
     const { code, seats } = await privateGame(false);
-    const refused = await edit(code, seats[0], 0, { kind: "set-life", life: 10 });
-    expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(codeOf(refused.error)).toBe("SANDBOX_REQUIRED");
+    const state = (await store.getRoom(code))!.state!;
+    for (const change of [
+      { kind: "shuffle-deck" },
+      { kind: "reveal-deck" },
+      { kind: "reorder-deck", instanceIds: state.players[0]!.deck.map((card) => card.instanceId) },
+      { kind: "move-card", instanceId: state.players[0]!.hand[0]!.instanceId, to: "graveyard" },
+    ] satisfies ManualEdit[]) {
+      const refused = await edit(code, seats[0], 0, change);
+      expect(refused.ok).toBe(false);
+      if (!refused.ok) expect(codeOf(refused.error), change.kind).toBe("SANDBOX_REQUIRED");
+    }
   });
 
   it("refuses spectators and unknown tokens", async () => {
@@ -143,7 +154,7 @@ describe("sandbox edits", () => {
 
   it("refuses out-of-range values and edits after game over", async () => {
     const { code, seats } = await privateGame(true);
-    const range = await edit(code, seats[0], 0, { kind: "set-life", life: 0 });
+    const range = await edit(code, seats[0], 0, { kind: "set-life", life: 1000 });
     expect(range.ok).toBe(false);
     if (!range.ok) expect(codeOf(range.error)).toBe("SANDBOX_EDIT_UNAVAILABLE");
     expect(await store.applyIntent(code, seats[0], { kind: "concede" })).toMatchObject({ ok: true });
@@ -155,13 +166,13 @@ describe("sandbox edits", () => {
   it("lets the solo owner edit both seats whoever is acting", async () => {
     const { code, seats } = await soloGame();
     const acting = (await store.getRoom(code))!.state!.priorityPlayer;
-    for (const credentials of seats) {
+    for (const [index, credentials] of seats.entries()) {
       for (const seat of [0, 1] as const) {
-        expect(await edit(code, credentials, seat, { kind: "set-life", life: 10 + seat })).toMatchObject({ ok: true });
+        expect(await edit(code, credentials, seat, { kind: "set-life", life: 10 * index + seat + 1 })).toMatchObject({ ok: true });
       }
     }
     const state = (await store.getRoom(code))!.state!;
-    expect(state.players.map((p) => p.life)).toEqual([10, 11]);
+    expect(state.players.map((p) => p.life)).toEqual([11, 12]);
     expect(state.priorityPlayer).toBe(acting);
     const room = (await store.getRoom(code))!;
     expect(await store.sandboxEdit(code, seats[0], 0, { kind: "set-life", life: 9 }))
@@ -196,7 +207,7 @@ describe("sandbox edits", () => {
     const restored = (await store.getRoom(code))!.state!;
     expect(restored.players[1]!.resources).toBe(before.players[1]!.resources);
     expect(restored.players.map((p) => p.life)).toEqual(before.players.map((p) => p.life));
-    expect(JSON.stringify(restored.log)).not.toContain("engine.log.manual.resources");
+    expect(JSON.stringify(restored.log)).not.toContain("engine.log.admin.resources");
   });
 
   it("shows a private sandbox player their own deck in order, and nobody else", async () => {
@@ -353,6 +364,139 @@ describe("sandbox edits", () => {
     expect(await store.undo(code, seats[0], "last-action", { id: "undo-move", expectedVersion: room.version }))
       .toMatchObject({ ok: true });
     expect(await zones()).toEqual(before);
+  });
+});
+
+describe("admin edits", () => {
+  async function count(table: string): Promise<number> {
+    return Number((await db.query(`SELECT COUNT(*) AS n FROM ${table}`)).rows[0]!.n);
+  }
+
+  async function spectator(code: string): Promise<SeatCredentials> {
+    const watcherId = await user("Watcher");
+    const watcher = await store.joinRoom(code, undefined, { allowPlayer: false, userId: watcherId, username: "Watcher" });
+    if (!watcher.ok || watcher.kind !== "spectator") throw new Error("spectate failed");
+    return { token: watcher.token, userId: watcherId };
+  }
+
+  it.each(["private", "public"] as const)("let both players change either hero's counters in a %s room, without making it a sandbox", async (visibility) => {
+    const { code, seats } = await privateGame(false, visibility);
+    const [life0, life1] = (await store.getRoom(code))!.state!.players.map((p) => p.life) as [number, number];
+    expect(await edit(code, seats[0], 1, { kind: "set-life", life: life1 - 3 })).toMatchObject({ ok: true });
+    expect(await edit(code, seats[1], 0, { kind: "set-life", life: life0 + 2 })).toMatchObject({ ok: true });
+    expect(await edit(code, seats[1], 1, { kind: "set-resources", resources: 3 })).toMatchObject({ ok: true });
+    expect(await edit(code, seats[0], 1, { kind: "set-resources", resources: 1 })).toMatchObject({ ok: true });
+    const room = (await store.getRoom(code))!;
+    expect(room.state!.players.map((p) => [p.life, p.resources])).toEqual([[life0 + 2, 0], [life1 - 3, 1]]);
+    expect(room.sandbox).toBe(false);
+    expect(isSandboxRoom(room)).toBe(false);
+    expect((await db.query("SELECT sandbox FROM replay_games WHERE room_code = $1", [code])).rows)
+      .toEqual([{ sandbox: false }]);
+    for (const viewer of [0, 1, null] as const) {
+      const message = stateMessage(room, viewer);
+      if (message?.type !== "state") throw new Error("expected state");
+      expect(message.sandbox).toBeUndefined();
+      expect(message.view.players.map((p) => p.deck)).toEqual([undefined, undefined]);
+      const entries = message.view.logEntries!.slice(-4).map((entry) => ("message" in entry ? entry.message : null));
+      expect(entries.map((entry) => entry?.id)).toEqual([
+        "engine.log.admin.life.lost",
+        "engine.log.admin.life.gained",
+        "engine.log.admin.resources.gained",
+        "engine.log.admin.resources.lost",
+      ]);
+      expect(entries[0]?.values).toEqual({
+        actor: { kind: "player", seat: 0 }, player: { kind: "player", seat: 1 }, amount: 3,
+      });
+    }
+  });
+
+  it("refuses spectators and unknown tokens", async () => {
+    const { code } = await privateGame(false);
+    const before = (await store.getRoom(code))!;
+    const watcher = await spectator(code);
+    for (const credentials of [watcher, { token: "not-a-token" }]) {
+      for (const seat of [0, 1] as const) {
+        for (const change of [{ kind: "set-life", life: 3 }, { kind: "draw-card" }] as const) {
+          expect(await edit(code, credentials, seat, change)).toEqual({ ok: false, error: "not a player in this room" });
+        }
+      }
+    }
+    expect((await store.getRoom(code))!.state).toEqual(before.state);
+  });
+
+  it("draws only for the caller's own seat, hiding the card from the opponent and spectators", async () => {
+    const { code, seats } = await privateGame(false);
+    const before = (await store.getRoom(code))!.state!;
+    const top = before.players[0]!.deck[0]!;
+    expect(await edit(code, seats[0], 0, { kind: "draw-card" })).toMatchObject({ ok: true });
+    const refused = await edit(code, seats[0], 1, { kind: "draw-card" });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(codeOf(refused.error)).toBe("SANDBOX_SEAT_FORBIDDEN");
+    const room = (await store.getRoom(code))!;
+    expect(room.sandbox).toBe(false);
+    expect(room.state!.players[0]!.hand.at(-1)!.instanceId).toBe(top.instanceId);
+    expect(room.state!.players[0]!.deck).toHaveLength(before.players[0]!.deck.length - 1);
+    const name = room.state!.cardsRef[top.cardId]!.name;
+    expect(viewOf(stateMessage(room, 0)).players[0]!.hand!.map((card) => card.instanceId)).toContain(top.instanceId);
+    for (const viewer of [1, null] as const) {
+      const message = stateMessage(room, viewer);
+      const view = viewOf(message);
+      expect(view.log.at(-1)).toMatch(/used the admin menu: .* draws a card/);
+      expect(view.log.at(-1)).not.toContain(name);
+      expect(JSON.stringify(view.logEntries?.at(-1))).not.toContain("cardId");
+      expect(view.players[0]!.handCount).toBe(before.players[0]!.hand.length + 1);
+      expect(view.players[0]!.deck).toBeUndefined();
+      expect(message?.type === "state" && message.transition?.events).toEqual([
+        { kind: "move", from: { kind: "deck", seat: 0, position: "top" }, to: { kind: "hand", seat: 0 }, count: 1 },
+      ]);
+      expect(view.players[0]!.hand?.some((card) => card.instanceId === top.instanceId) ?? false).toBe(false);
+    }
+  });
+
+  it("changes the turn player's action points, from either seat, only during that turn", async () => {
+    const { code, seats } = await privateGame(false);
+    const state = (await store.getRoom(code))!.state!;
+    const turn = state.activePlayer as 0 | 1;
+    const other = (1 - turn) as 0 | 1;
+    expect(await edit(code, seats[other], turn, { kind: "set-action-points", actionPoints: 3 })).toMatchObject({ ok: true });
+    expect((await store.getRoom(code))!.state!.players[turn]!.actionPoints).toBe(3);
+    const refused = await edit(code, seats[turn], other, { kind: "set-action-points", actionPoints: 2 });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(codeOf(refused.error)).toBe("SANDBOX_EDIT_UNAVAILABLE");
+  });
+
+  it("undoes an admin edit in a non-sandbox room", async () => {
+    const { code, seats } = await privateGame(false);
+    const before = (await store.getRoom(code))!.state!;
+    expect(await edit(code, seats[0], 1, { kind: "set-life", life: 11 })).toMatchObject({ ok: true });
+    expect((await store.getRoom(code))!.state!.players[1]!.life).toBe(11);
+    expect(await edit(code, seats[0], 0, { kind: "draw-card" })).toMatchObject({ ok: true });
+    for (let step = 0; step < 2; step++) {
+      const room = (await store.getRoom(code))!;
+      expect(await store.undo(code, seats[1], "last-action", { id: `undo-admin-${step}`, expectedVersion: room.version }))
+        .toMatchObject({ ok: true });
+    }
+    const restored = (await store.getRoom(code))!.state!;
+    expect(restored.players.map((p) => p.life)).toEqual(before.players.map((p) => p.life));
+    expect(restored.players[0]!.hand.map((card) => card.instanceId)).toEqual(before.players[0]!.hand.map((card) => card.instanceId));
+    expect((await store.getRoom(code))!.sandbox).toBe(false);
+  });
+
+  it("ends the game at 0 life and records it as a lethal win", async () => {
+    const { code, seats } = await privateGame(false, "public");
+    const result = await edit(code, seats[1], 0, { kind: "set-life", life: 0 });
+    expect(result).toMatchObject({ ok: true, replayFinalizationId: expect.any(String) });
+    const room = (await store.getRoom(code))!;
+    expect(room.state!.phase).toBe("game-over");
+    expect(room.state!.winner).toBe(1);
+    expect(room.sandbox).toBe(false);
+    expect((await db.query("SELECT winner, end_reason FROM matches")).rows).toEqual([{ winner: 1, end_reason: "lethal" }]);
+    expect(await count("hero_records")).toBeGreaterThan(0);
+    const over = await edit(code, seats[0], 0, { kind: "set-life", life: 5 });
+    expect(over.ok).toBe(false);
+    if (!over.ok) expect(codeOf(over.error)).toBe("SANDBOX_EDIT_UNAVAILABLE");
+    expect(await store.undo(code, seats[0], "last-action", { id: "undo-lethal", expectedVersion: room.version }))
+      .toEqual({ ok: false, error: "game is already over" });
   });
 });
 

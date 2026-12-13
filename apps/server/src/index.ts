@@ -9,7 +9,7 @@ import { botDefinition } from "@fyendal/bot";
 import { deleteExpiredSessions, hashSessionToken, sessionForToken, type AuthUser } from "./auth.js";
 import type { Queryable } from "./db.js";
 import { recordDeckPlay, resolveFreshDeck } from "./decks.js";
-import { createApiServer } from "./http.js";
+import { createApiServer, originAllowed } from "./http.js";
 import { createFabraryClient, type FabraryClient } from "./fabrary.js";
 import { clientIp, configuredTrustedProxyHops } from "./network.js";
 import {
@@ -122,9 +122,6 @@ export function createGameServer(port: number, deps: ServerDeps): http.Server {
   const fabraryClient = deps.fabraryClient ?? createFabraryClient();
   const trustedProxyHops = deps.trustedProxyHops ?? configuredTrustedProxyHops();
   const configuredOrigin = deps.allowedOrigin ?? process.env.APP_ORIGIN;
-  if (process.env.NODE_ENV === "production" && !configuredOrigin) {
-    throw new Error("APP_ORIGIN is required in production");
-  }
   const originUrl = configuredOrigin ? new URL(configuredOrigin) : null;
   if (originUrl && originUrl.protocol !== "http:" && originUrl.protocol !== "https:") {
     throw new Error("APP_ORIGIN must use http or https");
@@ -233,9 +230,10 @@ export function createGameServer(port: number, deps: ServerDeps): http.Server {
     server,
     maxPayload: WS_MAX_PAYLOAD,
     perMessageDeflate,
-    verifyClient: allowedOrigin
-      ? ({ origin }: { origin: string }) => origin === allowedOrigin
-      : undefined,
+    // Without APP_ORIGIN, browsers may connect only from this server's own host.
+    verifyClient: ({ origin, req }: { origin: string; req: http.IncomingMessage }) => (
+      allowedOrigin ? origin === allowedOrigin : !origin || originAllowed(origin, null, req.headers)
+    ),
   });
   wssByServer.set(server, wss);
   const socketAlive = new WeakMap<WebSocket, boolean>();
@@ -1682,7 +1680,7 @@ export function createGameServer(port: number, deps: ServerDeps): http.Server {
           send(ws, { type: "error", message: r.error });
           return;
         }
-        await afterStateCommit(player.code, r.version);
+        await afterStateCommit(player.code, r.version, r.replayFinalizationId);
         return;
       }
       case "claim-victory": {

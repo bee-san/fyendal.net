@@ -1,4 +1,4 @@
-import { cardData, cardList } from "@fyendal/cards/client";
+import { cardData, cardList, customCardImages, isCustomCard } from "@fyendal/cards/client";
 import marvelArt from "./marvelArt.json" with { type: "json" };
 import marvelArtFaces from "./marvelArtFaces.json" with { type: "json" };
 import marvelFramedFronts from "./marvelFramedFronts.json" with { type: "json" };
@@ -221,17 +221,37 @@ function marvelCardImageUrl(cardId: string, data?: CardImageData): string | unde
   return imageId ? `${IMG_BASE}/${imageId}.webp` : undefined;
 }
 
+/** A custom card's picture: a full URL, or a file in public/custom-cards/.
+ * Undefined when it has none, so it is drawn as a text card. */
+function customCardImageUrl(cardId: string): string | undefined {
+  const image = customCardImages[cardId];
+  if (image === undefined) return undefined;
+  return /^https?:\/\//i.test(image) ? image : `/custom-cards/${encodeURIComponent(image)}`;
+}
+
+function fabraryCardImageUrl(
+  cardId: string,
+  data: CardImageData | undefined,
+  preferMarvel: boolean,
+  artImage: string | undefined,
+): string {
+  if (artImage) return `${IMG_BASE}/${artImage}.webp`;
+  return (preferMarvel ? marvelCardImageUrl(cardId, data) : undefined) ?? standardCardImageUrl(cardId, data);
+}
+
 /** Resolve artwork by functional identity without changing the printing used
  * by decks, rules, or replays. Marvel selection is reserved for explicit offline
- * audits; the client always defaults to ordinary artwork. */
+ * audits; the client always defaults to ordinary artwork. Undefined only for a
+ * custom card without a picture. */
 export function resolveCardImageUrl(
   cardId: string,
   data?: CardImageData,
   preferMarvel = false,
   artImage?: string,
-): string {
-  if (artImage) return `${IMG_BASE}/${artImage}.webp`;
-  return (preferMarvel ? marvelCardImageUrl(cardId, data) : undefined) ?? standardCardImageUrl(cardId, data);
+): string | undefined {
+  return isCustomCard(cardData[cardId])
+    ? customCardImageUrl(cardId)
+    : fabraryCardImageUrl(cardId, data, preferMarvel, artImage);
 }
 
 /** Try known Marvel artwork first, then the ordinary art. IAR preview assets can arrive
@@ -243,8 +263,11 @@ export function resolveCardImageUrls(
   preferMarvel = false,
   artImage?: string,
 ): string[] {
-  const primary = resolveCardImageUrl(cardId, data, preferMarvel, artImage);
-  const urls = [primary, standardCardImageUrl(cardId, data)];
+  if (isCustomCard(cardData[cardId])) {
+    const custom = customCardImageUrl(cardId);
+    return custom === undefined ? [] : [custom];
+  }
+  const urls = [fabraryCardImageUrl(cardId, data, preferMarvel, artImage), standardCardImageUrl(cardId, data)];
   if (BLACK_BORDER_ART_FOR_1HP.has(cardId)) {
     urls.push(`${IMG_BASE}/${cardId}.webp`);
   }

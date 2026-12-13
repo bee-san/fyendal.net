@@ -883,10 +883,26 @@
   color: var(--danger);
   font-size: 13px;
 }
-.sandbox-zones {
+.sandbox-lethal {
+  margin: 12px 2px 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+.sandbox-zones,
+.sandbox-draw {
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
+}
+.sandbox-draw button {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  clip-path: none;
+  font: 600 14px var(--font-lobby-ui);
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
 }
 .sandbox-section-title {
   margin: 0 2px 8px;

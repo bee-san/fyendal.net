@@ -13,8 +13,8 @@ interface ArtOption {
   variant?: CardArtVariant;
 }
 
-function imageIdOf(url: string): string {
-  return /\/cards\/([^/]+)\.webp$/.exec(url)?.[1] ?? url;
+function imageIdOf(url: string | undefined): string | undefined {
+  return url === undefined ? undefined : /\/cards\/([^/]+)\.webp$/.exec(url)?.[1] ?? url;
 }
 
 /** The deck's image for a card, with its standard image reported as undefined.

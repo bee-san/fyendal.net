@@ -12,6 +12,8 @@ import {
   resolveCardImageUrls,
 } from "./cardImageUrl.js";
 import { cardFrontFaceId } from "./cardPreviewFaces.js";
+import { cardTypeLine } from "./cardTypeLine.js";
+import { RulesText } from "./RulesText.js";
 import { MARKED_TOKEN_ID, cardBadges, registerCardBadges } from "./cardBadges.js";
 import { hasType, primaryType } from "@fyendal/shared";
 
@@ -124,7 +126,8 @@ function CounterOverlay({
 // Fabrary's CDN serves ~546px-wide images (vs 376px on the LSS bucket).
 export const CARD_BACK_IMAGE_URL = "https://content.fabrary.net/cards/cardback.webp";
 
-export function cardImageUrl(cardId: string, artImage?: string): string {
+/** Undefined for a custom card without a picture. */
+export function cardImageUrl(cardId: string, artImage?: string): string | undefined {
   return resolveCardImageUrl(cardId, cardData[cardId], false, artImage);
 }
 
@@ -171,7 +174,8 @@ export function CardArtwork({
       <span className="card-artwork-placeholder">
         {data?.cost !== undefined ? <span className="c-cost">{data.cost}</span> : null}
         <span className="c-name">{name}</span>
-        {data?.text ? <span className="c-text">{data.text}</span> : null}
+        {data ? <span className="c-type">{cardTypeLine(data)}</span> : null}
+        {data?.text ? <span className="c-text"><RulesText text={data.text} as="span" /></span> : null}
         <span className="c-stats">
           {data?.attack !== undefined ? <span className="c-atk">{data.attack}</span> : null}
           {data?.defense !== undefined ? <span className="c-def">{data.defense}</span> : null}
@@ -514,17 +518,24 @@ export function CardFace({
         <>
           {data?.cost !== undefined && <div className="c-cost">{data.cost}</div>}
           <div className="c-name">{name}</div>
-          {size === "preview" && data && (
-            <div className="c-type">
-              {data.types.join(" ")}
-              {data.pitch ? ` · pitch ${data.pitch}` : ""}
-            </div>
-          )}
-          {size !== "zone" && text && <div className="c-text">{text}</div>}
+          {size !== "zone" && data && <div className="c-type">{cardTypeLine(data)}</div>}
+          {size !== "zone" && text && <div className="c-text"><RulesText text={text} /></div>}
           {showStats ? (
             <div className="c-stats">
               {attack !== undefined && <span className="c-atk">{attack}</span>}
               {defense !== undefined && <span className="c-def">{defense}</span>}
+              {squareHero && data.intellect !== undefined ? (
+                <span className="c-hero-stat">
+                  <img src="/icons/intellect.png" alt="" aria-hidden="true" />
+                  {data.intellect}
+                </span>
+              ) : null}
+              {printedLife !== undefined ? (
+                <span className="c-hero-stat">
+                  <img src="/icons/life.png" alt="" aria-hidden="true" />
+                  {printedLife}
+                </span>
+              ) : null}
             </div>
           ) : null}
         </>

@@ -154,13 +154,32 @@ describe("bot rooms turning sandbox", () => {
     expect(replay!.sandbox).toBeUndefined();
   });
 
-  it("converts on the first accepted edit, keeps the bot legal, and records only a sandbox replay", async () => {
+  it("records a bot game with admin edits normally", async () => {
     const { code, human } = await botGame();
-    expect(await edit(code, human, 0, { kind: "set-life", life: 12 })).toMatchObject({ ok: true });
+    expect(await edit(code, human, 1, { kind: "set-life", life: 12 })).toMatchObject({ ok: true });
+    expect(await edit(code, human, 0, { kind: "set-resources", resources: 2 })).toMatchObject({ ok: true });
+    expect(await edit(code, human, 0, { kind: "draw-card" })).toMatchObject({ ok: true });
+    expectRefused(await edit(code, human, 1, { kind: "draw-card" }), "SANDBOX_SEAT_FORBIDDEN");
+    const room = (await store.getRoom(code))!;
+    expect(room.sandbox).toBe(false);
+    expect(room.state!.players[1]!.life).toBe(12);
+    const view = stateMessage(room, 0);
+    if (view?.type !== "state") throw new Error("expected state");
+    expect(view.sandbox).toBeUndefined();
+    expect(view.view.players.map((player) => player.deck)).toEqual([undefined, undefined]);
+    await finish(code, human);
+    expect(await count("matches")).toBe(1);
+    expect(await persistedSandbox(code)).toEqual({ room: false, replays: [false] });
+  });
+
+  it("converts on the first accepted card edit, keeps the bot legal, and records only a sandbox replay", async () => {
+    const { code, human } = await botGame();
+    const order = (await store.getRoom(code))!.state!.players[0]!.deck.map((card) => card.instanceId).reverse();
+    expect(await edit(code, human, 0, { kind: "reorder-deck", instanceIds: order })).toMatchObject({ ok: true });
     const room = (await store.getRoom(code))!;
     expect(room.sandbox).toBe(true);
     expect(isSandboxRoom(room)).toBe(true);
-    expect(room.state!.players[0]!.life).toBe(12);
+    expect(room.state!.players[0]!.deck.map((card) => card.instanceId)).toEqual(order);
     expect(await persistedSandbox(code)).toEqual({ room: true, replays: [true] });
     const view = stateMessage(room, 0);
     if (view?.type !== "state") throw new Error("expected state");
@@ -187,9 +206,9 @@ describe("bot rooms turning sandbox", () => {
     const { code, human } = await botGame();
     const before = (await store.getRoom(code))!;
     const botCard = before.state!.players[1]!.hand[0]!.instanceId;
-    expectRefused(await edit(code, human, 0, { kind: "set-life", life: 0 }), "SANDBOX_EDIT_UNAVAILABLE");
+    expectRefused(await edit(code, human, 0, { kind: "set-life", life: 1000 }), "SANDBOX_EDIT_UNAVAILABLE");
     expectRefused(await edit(code, human, 0, { kind: "move-card", instanceId: botCard, to: "graveyard" }), "SANDBOX_EDIT_UNAVAILABLE");
-    for (const change of [{ kind: "set-life", life: 5 }, { kind: "reveal-deck" }] as const) {
+    for (const change of [{ kind: "shuffle-deck" }, { kind: "reveal-deck" }] as const) {
       expectRefused(await edit(code, human, 1, change), "SANDBOX_SEAT_FORBIDDEN");
     }
     const after = (await store.getRoom(code))!;
@@ -235,14 +254,14 @@ describe("bot rooms turning sandbox", () => {
 
   it("keeps the room sandbox when the converting edit is undone", async () => {
     const { code, human } = await botGame();
-    const life = (await store.getRoom(code))!.state!.players[0]!.life;
-    expect(await edit(code, human, 0, { kind: "set-life", life: 30 })).toMatchObject({ ok: true });
+    const deck = (await store.getRoom(code))!.state!.players[0]!.deck.map((card) => card.instanceId);
+    expect(await edit(code, human, 0, { kind: "shuffle-deck" })).toMatchObject({ ok: true });
     const converted = (await store.getRoom(code))!;
     expect(await store.undo(code, human, "last-action", {
       id: `undo-${++commandCounter}`, expectedVersion: converted.version,
     })).toMatchObject({ ok: true });
     const undone = (await store.getRoom(code))!;
-    expect(undone.state!.players[0]!.life).toBe(life);
+    expect(undone.state!.players[0]!.deck.map((card) => card.instanceId)).toEqual(deck);
     expect(undone.sandbox).toBe(true);
     expect(await persistedSandbox(code)).toEqual({ room: true, replays: [true] });
     await finish(code, human);
@@ -310,7 +329,7 @@ describe("bot rooms turning sandbox", () => {
     const created = await store.createBotRoom("cc", { deckId: DECK, username: "Alice", userId }, "legal", "ira");
     const human = { token: created.token, userId };
     await startGame(created.code, human);
-    expect(await edit(created.code, human, 0, { kind: "set-life", life: 9 })).toMatchObject({ ok: true });
+    expect(await edit(created.code, human, 0, { kind: "shuffle-deck" })).toMatchObject({ ok: true });
     const left = await store.deletePracticeRoom(created.code, human);
     expect(left).toMatchObject({ ok: true });
     if (left.ok) expect(left.playAgain).toEqual({ format: "cc", deckId: DECK, bot: "ira" });

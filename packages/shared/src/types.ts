@@ -1279,7 +1279,7 @@ export type ClientMessage =
   /** The same one-shot shortcut for a consecutive Seismic Surge resolution. */
   | { type: "seismic-surge-skip"; enabled: boolean; commandId?: string; expectedVersion?: number }
   | { type: "undo"; target?: UndoTarget; commandId?: string; expectedVersion?: number }
-  /** Sandbox rooms only: directly edit a seat the caller controls. */
+  /** Directly edit a seat: admin edits in any live game, the rest in sandbox rooms only. */
   | { type: "sandbox-edit"; seat: 0 | 1; edit: ManualEdit; commandId?: string; expectedVersion?: number }
   /** Broadcast a predefined, ephemeral message to the current room. */
   | { type: "emote"; message: EmoteMessage }
@@ -1288,10 +1288,14 @@ export type ClientMessage =
   /** end the game as winner because the opponent has been idle (IDLE_VICTORY_MS) */
   | { type: "claim-victory"; commandId?: string; expectedVersion?: number };
 
-/** A silent direct state edit in a sandbox room; never a `GameIntent`. */
+/** A direct state edit from the admin menu or sandbox tools; never a `GameIntent`. */
 export type ManualEdit =
   | { kind: "set-life"; life: number }
   | { kind: "set-resources"; resources: number }
+  /** Only during that seat's own action phase. */
+  | { kind: "set-action-points"; actionPoints: number }
+  /** Silently moves the top card of the seat's deck to its hand. */
+  | { kind: "draw-card" }
   /** A permutation of the seat's deck instance ids; index 0 becomes the top. */
   | { kind: "reorder-deck"; instanceIds: number[] }
   | { kind: "shuffle-deck" }
@@ -1305,10 +1309,22 @@ export type ManualMoveDestination = typeof MANUAL_MOVE_DESTINATIONS[number];
 
 export type ManualEditKind = ManualEdit["kind"];
 
-export const MANUAL_LIFE_MIN = 1;
+/** The admin menu: allowed in every live game, and never turns it into a sandbox. */
+export const ADMIN_EDIT_KINDS: ReadonlySet<ManualEditKind> = new Set([
+  "set-life", "set-resources", "set-action-points", "draw-card",
+]);
+/** Admin edits a player may also make to the opponent's seat. */
+export const ADMIN_OPPONENT_EDIT_KINDS: ReadonlySet<ManualEditKind> = new Set([
+  "set-life", "set-resources", "set-action-points",
+]);
+
+/** 0 ends the game exactly as lethal damage does. */
+export const MANUAL_LIFE_MIN = 0;
 export const MANUAL_LIFE_MAX = 999;
 export const MANUAL_RESOURCES_MIN = 0;
 export const MANUAL_RESOURCES_MAX = 99;
+export const MANUAL_ACTION_POINTS_MIN = 0;
+export const MANUAL_ACTION_POINTS_MAX = 99;
 
 export type ServerMessage =
   | { type: "bot-runtime"; code: string; runtimeId: string }
@@ -1388,7 +1404,7 @@ export type ErrorCode =
   | "MESSAGE_RATE_LIMITED"
   /** An opponent took the open seat before a deck switch committed. */
   | "DECK_LOCKED"
-  /** Manual edits are only available in sandbox rooms. */
+  /** That edit is only available in sandbox rooms. */
   | "SANDBOX_REQUIRED"
   /** The caller may not edit that seat. */
   | "SANDBOX_SEAT_FORBIDDEN"

@@ -22239,6 +22239,180 @@
       "value": "因来源已离场，启动能力结算时不产生效果"
     }
   ],
+  "engine.log.admin.action.points.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 获得 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 个行动点"
+    }
+  ],
+  "engine.log.admin.action.points.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 失去 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 个行动点"
+    }
+  ],
+  "engine.log.admin.draw": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 抽 1 张牌"
+    }
+  ],
+  "engine.log.admin.life.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 恢复 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 点生命"
+    }
+  ],
+  "engine.log.admin.life.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 失去 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 点生命"
+    }
+  ],
+  "engine.log.admin.resources.gained": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 获得 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 点资源"
+    }
+  ],
+  "engine.log.admin.resources.lost": [
+    {
+      "type": 1,
+      "value": "actor"
+    },
+    {
+      "type": 0,
+      "value": " 使用了管理菜单："
+    },
+    {
+      "type": 1,
+      "value": "player"
+    },
+    {
+      "type": 0,
+      "value": " 失去 "
+    },
+    {
+      "type": 1,
+      "value": "amount"
+    },
+    {
+      "type": 0,
+      "value": " 点资源"
+    }
+  ],
   "engine.log.ally.life.restored": [
     {
       "type": 1,
@@ -26394,6 +26568,62 @@
       "value": " 个行动点"
     }
   ],
+  "game.admin.actionPoints": [
+    {
+      "type": 0,
+      "value": "行动点"
+    }
+  ],
+  "game.admin.draw": [
+    {
+      "type": 0,
+      "value": "抽一张牌（剩余 "
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": " 张）"
+    }
+  ],
+  "game.admin.lethal": [
+    {
+      "type": 0,
+      "value": "生命为 0 时，"
+    },
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": " 输掉本局。"
+    }
+  ],
+  "game.admin.open": [
+    {
+      "type": 0,
+      "value": "管理"
+    }
+  ],
+  "game.admin.title": [
+    {
+      "type": 0,
+      "value": "管理"
+    }
+  ],
+  "game.admin.you": [
+    {
+      "type": 1,
+      "value": "hero"
+    },
+    {
+      "type": 0,
+      "value": "（你）"
+    }
+  ],
   "game.attack.this": [
     {
       "type": 0,
@@ -29586,7 +29816,7 @@
   "game.sandbox.convert.description": [
     {
       "type": 0,
-      "value": "沙盒工具可以编辑你自己的生命、资源、牌库和卡牌。本局将不再计入对局历史、统计和成就，且无法撤销。"
+      "value": "沙盒工具可以移动你自己的卡牌并调整牌库顺序。本局将不再计入对局历史、统计和成就，且无法撤销。"
     }
   ],
   "game.sandbox.convert.title": [
@@ -29735,12 +29965,6 @@
       "value": "移动是静默的：不会触发任何效果。每次移动都会记入对局日志，并且可以撤销。"
     }
   ],
-  "game.sandbox.open": [
-    {
-      "type": 0,
-      "value": "沙盒工具"
-    }
-  ],
   "game.sandbox.range": [
     {
       "type": 1,
@@ -29770,13 +29994,13 @@
   "game.sandbox.refusal.seat": [
     {
       "type": 0,
-      "value": "你只能编辑自己的英雄。"
+      "value": "你只能对自己的英雄这样做。"
     }
   ],
   "game.sandbox.refusal.unavailable": [
     {
       "type": 0,
-      "value": "现在不能进行此修改。支付进行中时无法更改浮动资源。"
+      "value": "现在不能进行此修改。请在堆叠为空且没有进行中的选择或支付时重试。"
     }
   ],
   "game.sandbox.reset": [
@@ -29795,12 +30019,6 @@
     {
       "type": 0,
       "value": "要编辑的英雄"
-    }
-  ],
-  "game.sandbox.title": [
-    {
-      "type": 0,
-      "value": "沙盒"
     }
   ],
   "game.sandbox.zoneButton": [

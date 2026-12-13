@@ -34,11 +34,13 @@ describe("card script layout", () => {
     .filter((entry) => entry.isDirectory() && entry.name !== "shared")
     .map((entry) => entry.name)
     .sort();
-  const dataSets = new Set(
-    entriesAt(cardsDir)
+  const dataSets = new Set([
+    ...entriesAt(cardsDir)
       .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
       .map((entry) => entry.name.slice(0, -5).toLowerCase()),
-  );
+    // data/custom-cards.json
+    "custom",
+  ]);
 
   it("uses one root entry point named after each scripted set", () => {
     expect(setEntryPoints.every((set) => dataSets.has(set))).toBe(true);
