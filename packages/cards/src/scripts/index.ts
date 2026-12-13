@@ -26,6 +26,7 @@ import { bdd } from "./bdd.js";
 import { bol } from "./bol.js";
 import { chn } from "./chn.js";
 import { cru } from "./cru.js";
+import { custom } from "./custom.js";
 import { ddd } from "./ddd.js";
 import { dro } from "./dro.js";
 import { dtd } from "./dtd.js";
@@ -111,6 +112,7 @@ const setModules: Record<string, Record<string, CardScript>> = {
   BOL: bol,
   CHN: chn,
   CRU: cru,
+  CUSTOM: custom,
   DDD: ddd,
   DRO: dro,
   DTD: dtd,

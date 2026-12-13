@@ -1,6 +1,7 @@
 import type { CardData } from "@fyendal/shared";
 import type { CardScript } from "@fyendal/engine";
 import { cardList } from "./catalog.js";
+import { isCustomCard } from "./customCards.js";
 import { functionalKeyOf } from "./functional.js";
 import { registry } from "./scripts/index.js";
 import rawVanilla from "./data/vanilla.json" with { type: "json" };
@@ -51,12 +52,27 @@ export function expandScripts(
   return scripts;
 }
 
-export const scripts: Record<string, CardScript> = expandScripts(cardList);
+/** Unscripted custom weapons attack once per turn, paying their `cost`. */
+export function customWeaponScripts(printings: CardData[]): Record<string, CardScript> {
+  const scripts: Record<string, CardScript> = {};
+  for (const card of printings) {
+    if (!isCustomCard(card) || !hasType(card, "weapon") || card.attack === undefined) continue;
+    const goAgain = card.keywords?.some((keyword) => keyword.toLowerCase() === "go again") === true;
+    scripts[card.id] = { activated: { cost: card.cost ?? 0, isAttack: true, goAgain, oncePerTurn: true } };
+  }
+  return scripts;
+}
+
+export const scripts: Record<string, CardScript> = {
+  ...customWeaponScripts(cardList),
+  ...expandScripts(cardList),
+};
 
 const vanillaKeys = new Set(Object.keys(rawVanilla));
 
-/** True if the card is playable in the engine: scripted or curated vanilla. */
+/** True if the card is playable in the engine: scripted, curated vanilla, or
+ * custom (its effects are played out by hand). */
 export function isImplemented(card: CardData): boolean {
   const key = functionalKeyOf(card);
-  return key in registry || vanillaKeys.has(key);
+  return key in registry || vanillaKeys.has(key) || isCustomCard(card);
 }

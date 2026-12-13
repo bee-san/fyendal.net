@@ -236,7 +236,7 @@ function MatchupSeat({ label, deck, opposing }: { label: string; deck: DeckSumma
   const [artOk, setArtOk] = useState(true);
   const [headshotOk, setHeadshotOk] = useState(true);
   const heroCard = deck ? findPrinting(deck.heroName) : undefined;
-  const showArt = heroCard !== undefined && artOk;
+  const showArt = heroCard !== undefined && cardImageUrl(heroCard.id) !== undefined && artOk;
   const artCatalog = useCardArtCatalog(betaTester && showArt && deck !== undefined && deckArtIsCustom(deck.art));
   const heroArt = artCatalog && heroCard && deck ? shownCardArt(artCatalog, heroCard.id, deck.art) : undefined;
 

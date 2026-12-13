@@ -134,19 +134,19 @@ describe("cardImageUrl", () => {
   });
 
   it("recognizes the selected Marvel object, including a fallback candidate", () => {
-    expect(isMarvelCardImageUrl(cardImageUrl("FAB464"))).toBe(true);
+    expect(isMarvelCardImageUrl(cardImageUrl("FAB464")!)).toBe(true);
     expect(isMarvelCardImageUrl("https://content.fabrary.net/cards/IAR084-MV.webp")).toBe(true);
-    expect(isMarvelCardImageUrl(cardImageUrl("WTR160"))).toBe(false);
+    expect(isMarvelCardImageUrl(cardImageUrl("WTR160")!)).toBe(false);
     // Ordinary-frame Marvel printings take the regular square treatment.
     expect(isMarvelCardImageUrl("https://content.fabrary.net/cards/MPG000-MV.webp")).toBe(false);
     expect(isMarvelCardImageUrl("https://content.fabrary.net/cards/DYN234-MV.webp")).toBe(false);
   });
 
   it("recognizes the tall Stalagmite window without changing ordinary equipment crops", () => {
-    expect(hasTallEquipmentCardFrame(cardImageUrl("EVR018"))).toBe(true);
-    expect(hasTallEquipmentCardFrame(cardImageUrl("FAB078"))).toBe(true);
-    expect(hasTallEquipmentCardFrame(cardImageUrl("EVO247"))).toBe(false);
-    expect(hasLegacySquareCardFrame(cardImageUrl("EVR018"))).toBe(true);
+    expect(hasTallEquipmentCardFrame(cardImageUrl("EVR018")!)).toBe(true);
+    expect(hasTallEquipmentCardFrame(cardImageUrl("FAB078")!)).toBe(true);
+    expect(hasTallEquipmentCardFrame(cardImageUrl("EVO247")!)).toBe(false);
+    expect(hasLegacySquareCardFrame(cardImageUrl("EVR018")!)).toBe(true);
   });
 
   it("keeps a verified IAR override first without duplicate candidates", () => {

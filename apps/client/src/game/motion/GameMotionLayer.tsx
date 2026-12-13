@@ -27,7 +27,7 @@ function rectStyle(rect: MotionRect): CSSProperties {
 function visualFaceUrl(visual: MotionVisual, artImage: string | undefined): string | null {
   return visual.kind === "face" || visual.kind === "face-conceal"
     || visual.kind === "back-reveal"
-    ? cardImageUrl(visual.card.cardId, artImage)
+    ? cardImageUrl(visual.card.cardId, artImage) ?? null
     : null;
 }
 

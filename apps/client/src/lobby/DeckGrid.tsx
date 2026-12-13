@@ -123,7 +123,7 @@ export function DeckTile(props: {
   const [artOk, setArtOk] = useState(true);
   const d = props.deck;
   const heroCard = props.banner ? findPrinting(d.heroName) : undefined;
-  const showArt = heroCard !== undefined && artOk;
+  const showArt = heroCard !== undefined && cardImageUrl(heroCard.id) !== undefined && artOk;
   const betaTester = useStore((state) => state.betaTester);
   const artCatalog = useCardArtCatalog(betaTester && showArt && deckArtIsCustom(d.art));
   const heroArt = artCatalog && heroCard ? shownCardArt(artCatalog, heroCard.id, d.art) : undefined;
