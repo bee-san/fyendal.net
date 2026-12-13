@@ -1,13 +1,35 @@
-# Fyendal production reverse proxy.
+# Fyendal production reverse proxy and client host.
 # DOMAIN comes from .env (compose `environment:` block).
 # Automatic HTTPS via Let's Encrypt — DNS for DOMAIN must point at this VM
 # and ports 80/443 must be open before the first `docker compose up`.
 #
 # For local testing without a domain, set DOMAIN=:80 in .env (plain HTTP).
-#
-# Websockets need no extra config: reverse_proxy handles the Upgrade
-# handshake transparently.
 
 {$DOMAIN} {
-	reverse_proxy app:8080
+	# The client opens its WebSocket on "/", so it is told apart by its headers.
+	@live {
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+	handle @live {
+		reverse_proxy app:8080
+	}
+	handle /api/* {
+		reverse_proxy app:8080
+	}
+
+	# Everything else is the browser client, built into this image at /srv.
+	root * /srv
+	# Fingerprinted by Vite; a missing one must 404, not become index.html.
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+	handle {
+		encode zstd gzip
+		try_files {path} {path}/ /index.html
+		file_server
+	}
 }
