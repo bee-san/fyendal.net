@@ -277,9 +277,7 @@
 .card-preview-frame .c-name { font-size: 20px; }
 .card-preview-frame .c-type {
   font-size: 14px;
-  color: #a89878;
   margin-top: 3px;
-  text-transform: capitalize;
   font-variant: small-caps;
   letter-spacing: 1px;
 }
@@ -1136,6 +1134,14 @@
   border: 0;
 }
 .card-zone .c-name { font-size: 11px; padding-right: 0; }
+.c-type {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.2;
+  color: #a89878;
+  text-transform: capitalize;
+}
 .c-text {
   margin-top: 5px;
   font-size: 10px;
@@ -1164,9 +1170,18 @@
   display: flex;
   justify-content: space-between;
 }
+.c-text p { margin: 0; }
 .c-atk { font-size: 21px; font-weight: 800; color: #ff9d76; }
 .c-def { font-size: 21px; font-weight: 800; color: #7bc8ff; margin-left: auto; }
 .card-zone .c-atk, .card-zone .c-def { font-size: 17px; }
+.c-hero-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.c-hero-stat img { width: 14px; height: 14px; }
 
 .pitch-red { border-top: 3px solid #e5534b; }
 .pitch-yellow { border-top: 3px solid #e3b341; }

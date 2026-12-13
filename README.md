@@ -150,6 +150,8 @@ stats come from the
 [the-fab-cube/flesh-and-blood-cards](https://github.com/the-fab-cube/flesh-and-blood-cards)
 dataset; card images are loaded from Fabrary.
 
+To add cards of your own, see [docs/custom-cards.md](docs/custom-cards.md).
+
 ## Replay privacy
 
 Completed replays contain full-information frames, including both players'

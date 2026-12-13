@@ -583,7 +583,7 @@
   max-width: none;
 }
 .prep-row-tile .card-artwork-placeholder { padding: 0; }
-.prep-row-tile :is(.c-name, .c-text, .c-cost, .c-stats) { display: none; }
+.prep-row-tile :is(.c-name, .c-type, .c-text, .c-cost, .c-stats) { display: none; }
 .prep-row-name {
   display: flex;
   align-items: baseline;
@@ -941,6 +941,7 @@
 }
 .prep-ready-opponent-art .card-artwork-placeholder { padding: 3px; }
 .prep-ready-opponent-art .c-name { padding: 0; font-size: 6px; }
+.prep-ready-opponent-art .c-type,
 .prep-ready-opponent-art .c-text,
 .prep-ready-opponent-art .c-cost,
 .prep-ready-opponent-art .c-stats { display: none; }
@@ -1148,6 +1149,7 @@
 .prep-mat-zone .card-artwork { display: block; width: 100%; height: 100%; }
 .prep-mat-zone .card-artwork-placeholder { padding: 3px; }
 .prep-mat-zone .c-name { padding: 0; font-size: 6px; }
+.prep-mat-zone .c-type,
 .prep-mat-zone .c-text,
 .prep-mat-zone .c-cost,
 .prep-mat-zone .c-stats { display: none; }

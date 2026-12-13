@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { useIntl } from "react-intl";
 import { cardData } from "@fyendal/cards/client";
 import { CardArtwork } from "./Card.js";
+import { cardTypeLine } from "./cardTypeLine.js";
 import { CREATED_PANEL_WIDTH, type CreatedCardsPlacement } from "./createdCards.js";
 import { RulesText } from "./RulesText.js";
 
@@ -43,9 +44,7 @@ export function CreatedCardsPanel({
 function CreatedCardRow({ cardId }: { cardId: string }) {
   const data = cardData[cardId];
   if (!data) return null;
-  // The printed type line: "Generic Token - Aura", "Assassin Action - Attack".
-  const typeLine = [...(data.classes ?? []), ...data.types.map((type) => type.replace("-", " "))].join(" ") +
-    (data.subtypes?.length ? ` - ${data.subtypes.join(" ")}` : "");
+  const typeLine = cardTypeLine(data);
   return (
     <li className="created-card-row">
       <CardArtwork cardId={cardId} className="created-card-art" alt="" />

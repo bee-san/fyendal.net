@@ -12,3 +12,19 @@ export function functionalKey(name: string, pitch?: number): string {
 export function functionalKeyOf(card: CardData): string {
   return functionalKey(card.name, card.pitch);
 }
+
+/** Normalize a card name for human-provided input matching (decklist exports).
+ *  Split cards are written "A // B" in our data; exports also use "A//B" or
+ *  "A||B" — all normalize to the same key. Diacritics and Icelandic eth are
+ *  folded to keyboard-friendly ASCII so exports such as "Jarl Vetreidi" still
+ *  match the printed name "Jarl Vetreiði". */
+export function normalizeCardName(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/ð/g, "d")
+    .replace(/\s*(?:\/\/|\|\|)\s*/g, " // ")
+    .replace(/\s+/g, " ");
+}

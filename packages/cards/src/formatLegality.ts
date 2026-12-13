@@ -1,5 +1,6 @@
 import type { CardData, CardPoolMode, DeckPool, Format } from "@fyendal/shared";
 import { hasType } from "@fyendal/shared";
+import { isCustomCard } from "./customCards.js";
 
 /**
  * Product codes whose spoiled cards are implemented but not tournament-legal
@@ -313,7 +314,8 @@ export function formatLegalityIssues(
   const issues: FormatLegalityIssue[] = [];
   for (const id of uniquePoolIds(pool)) {
     const card = cards[id];
-    if (!card) continue;
+    // Custom cards are on no format's lists; only deckbuilding limits apply.
+    if (!card || isCustomCard(card)) continue;
     const name = normalizedName(card);
     if (
       mode !== "open" &&

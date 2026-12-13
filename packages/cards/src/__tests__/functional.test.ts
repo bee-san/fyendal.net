@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CardData } from "@fyendal/shared";
 import type { CardScript } from "@fyendal/engine";
 import { functionalKey, functionalKeyOf } from "../functional.js";
-import { expandScripts, cardData, scripts } from "../index.js";
+import { expandScripts, cardData, isCustomCard, scripts } from "../index.js";
 import { registry } from "../scripts/index.js";
 import { localizedCardLog, localizedLog } from "../scripts/shared-helpers.js";
 
@@ -97,6 +97,8 @@ describe("script expansion", () => {
   it("resolves every real scripted printing through the registry", () => {
     for (const [printingId, script] of Object.entries(scripts)) {
       const key = functionalKeyOf(cardData[printingId]!);
+      // Unscripted custom weapons get a generated attack instead.
+      if (isCustomCard(cardData[printingId]) && !(key in registry)) continue;
       expect(registry[key], `registry has ${key}`).toBeDefined();
       const { targetsAttackingCard: _card, abilityTargetsAttackingCard: _ability, ...registered } = script;
       expect(registered).toEqual(registry[key]);

@@ -79,7 +79,7 @@ export function DeckDetailModal(props: {
   ];
   const queued = queuedFormat !== null;
   const heroCard = findPrinting(deck.heroName);
-  const showArt = heroCard !== undefined && artOk;
+  const showArt = heroCard !== undefined && cardImageUrl(heroCard.id) !== undefined && artOk;
   const artCatalog = useCardArtCatalog(betaTester && deckArtIsCustom(deck.art));
   const heroArt = artCatalog && heroCard ? shownCardArt(artCatalog, heroCard.id, deck.art) : undefined;
 

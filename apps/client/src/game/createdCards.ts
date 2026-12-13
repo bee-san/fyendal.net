@@ -126,7 +126,7 @@ export function preloadCreatedCardArt(cardIds: Iterable<string>): void {
   for (const cardId of cardIds) {
     for (const id of createdCardIds(cardId)) {
       const url = resolveCardImageUrl(id, cardData[id]);
-      if (preloadedArt.has(url)) continue;
+      if (url === undefined || preloadedArt.has(url)) continue;
       preloadedArt.add(url);
       new Image().src = url;
     }
